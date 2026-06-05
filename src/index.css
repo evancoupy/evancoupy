@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   STYLES GLOBAUX — Thème "Alpin Luxe"
+   Base claire, chaleureuse et spatieuse.
+   ============================================================ */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ivory text-graphite font-sans antialiased;
+    /* Texture beige très subtile pour évoquer la pierre / le lin */
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(184, 155, 122, 0.06), transparent 40%),
+      radial-gradient(circle at 80% 30%, rgba(216, 210, 199, 0.18), transparent 45%);
+  }
+
+  h1, h2, h3 {
+    @apply font-serif text-ink;
+    font-weight: 500;
+  }
+
+  /* Barre de défilement discrète et chaleureuse */
+  ::-webkit-scrollbar {
+    width: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: theme('colors.sand');
+  }
+  ::-webkit-scrollbar-thumb {
+    background: theme('colors.timber');
+    border-radius: 9999px;
+  }
+}
+
+@layer components {
+  /* Conteneur centré avec respiration latérale généreuse */
+  .container-luxe {
+    @apply mx-auto w-full max-w-7xl px-6 md:px-10 lg:px-16;
+  }
+
+  /* Petit sur-titre en capitales espacées (style éditorial de luxe) */
+  .eyebrow {
+    @apply text-xs uppercase tracking-luxe text-bronze font-medium;
+  }
+
+  /* Effet glassmorphism léger adapté au thème CLAIR */
+  .glass-light {
+    background: rgba(247, 244, 239, 0.65);
+    backdrop-filter: saturate(140%) blur(14px);
+    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    border-bottom: 1px solid rgba(184, 155, 122, 0.22);
+  }
+}
+
+/* Respecte la préférence de réduction des animations */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

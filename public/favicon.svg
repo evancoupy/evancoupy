@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="6" fill="#F7F4EF" />
+  <!-- Silhouette stylisée d'un sommet alpin / toit de chalet -->
+  <path d="M16 6 L26 24 L6 24 Z" fill="none" stroke="#9A7B4C" stroke-width="2" stroke-linejoin="round" />
+  <path d="M16 14 L21 24 L11 24 Z" fill="#1C1A17" />
+</svg>
