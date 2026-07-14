@@ -1,0 +1,22 @@
+# ============================================================
+#  Configuration Apache pour hébergement mutualisé (OuiHeberg, cPanel...)
+#  Placé dans public/ → copié automatiquement dans dist/ au build.
+# ============================================================
+
+# ---- Compression GZIP (réduit fortement le poids du JS Three.js) ----
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>
+
+# ---- Cache navigateur pour les assets versionnés ----
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 month"
+  # Le HTML ne doit pas être mis en cache longtemps (mises à jour)
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+# ---- Page d'accueil ----
+DirectoryIndex index.html
