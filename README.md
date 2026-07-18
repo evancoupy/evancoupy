@@ -1,98 +1,84 @@
-# P. COUPY SA ARCHITECTURE — Cabinet d'Architecture Alpine de Luxe
+# P. COUPY SA ARCHITECTURE — Site vitrine
 
-Site vitrine ultra-luxueux et moderne pour un cabinet d'architecture haut de
-gamme, dans une esthétique **« Alpin Luxe »** : tons clairs, chaleureux et
-épurés, typographie éditoriale, et une scène **3D interactive** d'un chalet
-contemporain.
-
-> Inspiré de la structure et de l'élégance de sites d'architectes haut de gamme.
+Site vitrine **moderne et orienté photo** pour le cabinet d'architecture
+**P. COUPY SA Architecture** (Verbier, depuis 1999). Structure et contenu
+fidèles à l'activité du cabinet : chalets, bâtiments publics, appartements.
 
 ---
 
 ## ✨ Caractéristiques
 
-- 🎨 **Thème Alpin Luxe** — blancs cassés, beige texturé, gris pierre, bois
-  chaleureux et accents bronze/or brossé. Aucun style sombre/cyberpunk.
-- 🔤 **Typographie de luxe** — Cormorant Garamond (serif éditorial) + Inter
-  (sans-serif minimaliste).
-- 🧊 **3D interactive** — chalet alpin contemporain en **React Three Fiber**,
-  avec parallax à la souris, rotation automatique et contrôles orbitaux
-  (clic-glisser / molette).
-- 🌐 **Multilingue FR / EN** — système i18n complet avec sélecteur de langue
-  élégant et persistance du choix (localStorage).
-- 💎 **Composants premium** — animations d'apparition fluides (Framer Motion),
-  boutons à micro-interactions, galerie de projets en **grille asymétrique**
-  avec modal animé (shared layout).
-- 🪟 **Navbar glassmorphism** clair, fixe et translucide au défilement.
-- 📱 **Responsive** et respectueux de `prefers-reduced-motion`.
+- 🖼️ **Design moderne orienté photo** — grands visuels, mises en page en
+  split-screen, animations d'apparition fluides (Framer Motion).
+- 🌐 **Multilingue FR / EN** — sélecteur de langue élégant, persistance du choix.
+- 🧭 **Structure fidèle** — Accueil · Qui sommes-nous ? · Projets (Chalets /
+  Bâtiments publics / Appartements) · Contact.
+- 🪟 **Navbar glassmorphism** claire, fixe, avec menu déroulant Projets.
+- 🛡️ **Images robustes** — chaque photo a un **repli automatique** (dégradé
+  chaleureux) si elle ne charge pas → jamais d'image cassée.
+- 📱 **Responsive** et léger (~90 Ko gzip).
 
 ## 🛠️ Stack technique
 
-| Domaine        | Outil                                    |
-| -------------- | ---------------------------------------- |
-| Build          | Vite 5                                   |
-| UI             | React 18 + Tailwind CSS 3                |
-| 3D             | Three.js · @react-three/fiber · drei     |
-| Animations     | Framer Motion                            |
-| i18n           | Contexte React + dictionnaire local      |
+| Domaine    | Outil                          |
+| ---------- | ------------------------------ |
+| Build      | Vite 5                         |
+| UI         | React 18 + Tailwind CSS 3      |
+| Animations | Framer Motion                  |
+| i18n       | Contexte React + dictionnaire  |
 
 ## 🚀 Démarrage
 
 ```bash
-# 1. Installer les dépendances
-npm install
-
-# 2. Lancer le serveur de développement (http://localhost:5173)
-npm run dev
-
-# 3. Construire pour la production
-npm run build
-
-# 4. Prévisualiser le build de production
-npm run preview
+npm install       # 1re fois seulement
+npm run dev        # http://localhost:5173  (mode développement)
+npm run build      # génère le dossier dist/ à mettre en ligne
+npm run preview    # prévisualise le build de production
 ```
 
-## 📁 Structure du projet
+## 📁 Structure
 
 ```
 src/
-├── main.jsx                  # Point d'entrée React
-├── App.jsx                   # Composition des sections
-├── index.css                 # Styles globaux + thème Tailwind
+├── App.jsx                 # Composition des sections
+├── index.css               # Styles globaux + thème
+├── data/images.js          # 🖼️ URL des photos (à remplacer par les vôtres)
 ├── i18n/
-│   ├── translations.js       # Dictionnaire FR / EN (tout le texte)
-│   └── LanguageContext.jsx   # Contexte de langue + hooks
+│   ├── translations.js     # Tout le texte FR/EN + coordonnées du cabinet
+│   └── LanguageContext.jsx
 └── components/
-    ├── Navbar.jsx            # Navigation fixe (glassmorphism clair)
-    ├── Hero.jsx              # Section d'ouverture + scène 3D
-    ├── Philosophy.jsx        # Vision & piliers
-    ├── Portfolio.jsx         # Grille de projets asymétrique + modal
-    ├── Interactive3D.jsx     # Zone 3D manipulable
-    ├── Contact.jsx           # Formulaire épuré + coordonnées
-    ├── Footer.jsx            # Pied de page
-    ├── three/
-    │   ├── Scene.jsx         # Canvas R3F + éclairage + contrôles
-    │   └── ChaletModel.jsx   # Modèle procédural du chalet
+    ├── Navbar.jsx          # Navigation + menu Projets
+    ├── Hero.jsx            # Accueil (split + bandeau "Depuis 1999")
+    ├── About.jsx           # Qui sommes-nous ? + Que faisons-nous ?
+    ├── Projects.jsx        # Catégories + galerie
+    ├── Contact.jsx         # Formulaire + coordonnées
+    ├── Footer.jsx          # Adresse, téléphone, horaires, liens légaux
     └── ui/
-        ├── Button.jsx        # Bouton premium (micro-interactions)
-        ├── Reveal.jsx        # Apparition au défilement
-        └── LanguageSelector.jsx  # Bascule FR / EN
+        ├── Logo.jsx        # Logo P. COUPY SA ARCHITECTURE
+        ├── Photo.jsx       # Image avec repli automatique
+        ├── Button.jsx      # Bouton premium
+        ├── Reveal.jsx      # Apparition au défilement
+        └── LanguageSelector.jsx
 ```
 
 ## 🎨 Personnalisation
 
-- **Couleurs & polices** : `tailwind.config.js` (palette `ivory`, `sand`,
-  `stone`, `timber`, `bronze`, `ink`…).
-- **Contenu & traductions** : `src/i18n/translations.js` — un seul fichier pour
-  tout le texte des deux langues.
-- **Projets du portfolio** : modifiez le tableau `items` dans
-  `translations.js`. Pour des photos réelles, remplacez les dégradés CSS de
-  `Portfolio.jsx` par des balises `<img>`.
-- **Modèle 3D** : `ChaletModel.jsx`. Vous pouvez aussi charger un fichier
-  `.glb` avec `useGLTF` de drei à la place du modèle procédural.
+- **Vos photos** : déposez vos images dans `public/images/`, puis renseignez
+  leurs chemins dans `src/data/images.js` (ex. `'/images/chalet.jpg'`).
+  Les URL Unsplash actuelles sont des placeholders libres de droits.
+- **Textes & coordonnées** : `src/i18n/translations.js` (un seul fichier,
+  FR + EN, ainsi que l'adresse/téléphone/e-mail).
+- **Couleurs & polices** : `tailwind.config.js`.
 - **Formulaire de contact** : branchez `handleSubmit` dans `Contact.jsx` sur
   votre service (EmailJS, Formspree, backend…).
 
+## 🌍 Mise en ligne (OuiHeberg / hébergement mutualisé)
+
+1. `npm run build` → un dossier `dist/` est créé.
+2. Envoyez **le contenu** de `dist/` dans le dossier `public_html` de votre
+   hébergeur (via le gestionnaire de fichiers ou en FTP).
+3. Le fichier `.htaccess` (compression + cache) est inclus automatiquement.
+
 ---
 
-© P. Coupy SA Architecture — Modèle de démonstration.
+© P. Coupy SA Architecture.

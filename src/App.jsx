@@ -1,15 +1,14 @@
 // ============================================================
-//  APP — composition de la page vitrine.
-//  Assemble toutes les sections dans l'ordre éditorial, enveloppées par
-//  le fournisseur de langue (i18n FR/EN).
+//  APP — composition de la page.
+//  Structure fidèle au cabinet P. COUPY SA Architecture :
+//  Accueil · Qui sommes-nous ? · Projets · Contact.
 // ============================================================
 
 import { LanguageProvider } from './i18n/LanguageContext'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
-import Philosophy from './components/Philosophy'
-import Portfolio from './components/Portfolio'
-import Interactive3D from './components/Interactive3D'
+import About from './components/About'
+import Projects from './components/Projects'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
 
@@ -19,9 +18,8 @@ export default function App() {
       <Navbar />
       <main>
         <Hero />
-        <Philosophy />
-        <Portfolio />
-        <Interactive3D />
+        <About />
+        <Projects />
         <Contact />
       </main>
       <Footer />

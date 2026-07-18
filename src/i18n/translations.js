@@ -1,7 +1,7 @@
 // ============================================================
 //  DICTIONNAIRE DE TRADUCTIONS (i18n) — Français / Anglais
-//  Tout le contenu textuel du site est centralisé ici.
-//  Pour ajouter une langue : dupliquer un bloc et adapter les valeurs.
+//  Contenu fidèle au cabinet P. COUPY SA Architecture (Verbier, depuis 1999).
+//  Tout le texte du site est centralisé ici.
 // ============================================================
 
 export const translations = {
@@ -9,257 +9,218 @@ export const translations = {
     // ---- Navigation ----
     nav: {
       home: 'Accueil',
-      philosophy: 'Philosophie',
+      about: 'Qui sommes-nous ?',
       projects: 'Projets',
-      experience: 'Expérience 3D',
       contact: 'Contact',
     },
 
     // ---- Hero ----
     hero: {
-      eyebrow: 'Architecture Alpine · Depuis 1998',
-      titleLine1: "L'art d'habiter",
-      titleLine2: 'la montagne',
-      subtitle:
-        'Des chalets contemporains et villas minimalistes où la pierre, le bois et la lumière dialoguent avec le paysage alpin.',
-      cta: 'Découvrir nos projets',
-      ctaSecondary: 'Notre philosophie',
-      scroll: 'Défiler',
+      eyebrow: 'Architecte · Verbier',
+      title: 'Combiner tradition et modernité',
+      p1: "P. COUPY SA Architecture est un cabinet d'architectes basé à Verbier.",
+      p2: "Nous sommes spécialisés dans les constructions montagnardes traditionnelles, en restant proches d'un design contemporain.",
+      cta: 'En savoir plus',
+      since: 'Depuis 1999',
+      band: "Notre équipe est à l'écoute de vos besoins et de vos envies.",
+      bandCta: 'Tradition et modernité',
     },
 
-    // ---- Philosophie ----
-    philosophy: {
-      eyebrow: 'Notre philosophie',
-      title: 'Bâtir dans le respect du paysage',
-      paragraph1:
-        "Chaque projet naît d'une lecture attentive du site : la pente, l'orientation du soleil, la ligne des crêtes. Nous concevons des architectures qui s'effacent devant la montagne plutôt que de la défier.",
-      paragraph2:
-        "Matériaux nobles et durables — bois massif local, pierre sèche, verre toute hauteur — assemblés avec une précision artisanale. Le luxe se mesure ici à la justesse des proportions et à la qualité du silence.",
-      pillars: [
+    // ---- Qui sommes-nous ----
+    about: {
+      eyebrow: 'Le cabinet',
+      title: 'Qui sommes-nous ?',
+      p1: 'Nous sommes un cabinet d’architectes basé à Verbier, au cœur des Alpes suisses.',
+      p2: 'Depuis nos débuts en 1999, nous avons mené avec succès chacun de nos projets.',
+      p3: 'Notre équipe reste volontairement restreinte, afin d’offrir un suivi personnalisé à nos clients et de répondre à chacun de leurs besoins.',
+      cta: 'Nous contacter',
+
+      servicesTitle: 'Que faisons-nous ?',
+      servicesIntro:
+        "Nous vous accompagnons tout au long de votre projet, de l'idée à la construction finie, suivi de chantier compris.",
+      groups: [
         {
-          title: 'Matériaux nobles',
-          text: 'Bois massif, pierre locale et bronze brossé, choisis pour vieillir avec grâce.',
+          title: 'Architecture',
+          items: [
+            'Logements individuels, villas ou chalets',
+            'Logements collectifs',
+            'Piscines, spas',
+            'Bâtiments publics',
+            'Rénovations et restaurations',
+          ],
         },
         {
-          title: 'Intégration au site',
-          text: 'Des volumes pensés pour épouser la pente et cadrer les vues les plus pures.',
-        },
-        {
-          title: 'Lumière naturelle',
-          text: 'Une orchestration de la lumière du matin au crépuscule, au fil des saisons.',
-        },
-        {
-          title: 'Sur-mesure absolu',
-          text: 'Chaque détail dessiné, chaque pièce unique, pour un lieu véritablement vôtre.',
+          title: "Architecture d'intérieur",
+          items: ['Décoration d’intérieur'],
         },
       ],
+      servicesCta: 'Voir nos réalisations',
     },
 
-    // ---- Portfolio ----
-    portfolio: {
-      eyebrow: 'Réalisations sélectionnées',
-      title: 'Projets',
+    // ---- Projets / Catégories ----
+    projects: {
+      eyebrow: 'Réalisations',
+      title: 'Nos projets',
       subtitle:
-        'Une sélection de résidences privées et de refuges contemporains nichés en haute altitude.',
-      viewProject: 'Voir le projet',
-      items: [
+        'Des chalets d’exception aux bâtiments publics, découvrez la diversité de nos réalisations en montagne.',
+      discover: 'Découvrir nos réalisations',
+      categories: [
         {
-          title: 'Chalet Belvédère',
-          location: 'Megève, France',
-          year: '2023',
-          category: 'Résidence privée',
-          description:
-            'Un chalet de 480 m² en porte-à-faux au-dessus de la vallée, mariant chêne fumé et pierre de Savoie.',
+          key: 'chalets',
+          title: 'Chalets',
+          text: 'Chalets contemporains et résidences privées en bois et pierre.',
         },
         {
-          title: 'Villa Cristallin',
-          location: 'Verbier, Suisse',
-          year: '2022',
-          category: 'Villa contemporaine',
-          description:
-            'Volumes purs en béton clair et baies toute hauteur encadrant le massif des Combins.',
+          key: 'public',
+          title: 'Bâtiments publics',
+          text: 'Équipements et bâtiments collectifs intégrés au paysage alpin.',
         },
         {
-          title: 'Refuge Solstice',
-          location: 'Cortina, Italie',
-          year: '2021',
-          category: 'Refuge de montagne',
-          description:
-            'Un écrin minimaliste de mélèze, posé sur un socle de pierre sèche, ouvert sur les Dolomites.',
-        },
-        {
-          title: 'Lodge Aiguille',
-          location: 'Chamonix, France',
-          year: '2024',
-          category: 'Résidence familiale',
-          description:
-            'Toiture sculptée et grandes terrasses suspendues, face à la chaîne du Mont-Blanc.',
+          key: 'apartments',
+          title: 'Appartements',
+          text: 'Aménagements et rénovations d’appartements de standing.',
         },
       ],
-    },
-
-    // ---- Section 3D ----
-    experience: {
-      eyebrow: 'Expérience immersive',
-      title: 'Explorez l’architecture en 3D',
-      subtitle:
-        'Faites pivoter, approchez et découvrez les volumes de notre chalet signature. Glissez pour faire tourner le modèle.',
-      hint: 'Cliquez-glissez pour pivoter · molette pour zoomer',
-      toggleAuto: 'Rotation automatique',
     },
 
     // ---- Contact ----
     contact: {
-      eyebrow: 'Entrons en dialogue',
-      title: 'Donnons vie à votre projet',
+      eyebrow: 'Contact',
+      title: 'Parlons de votre projet',
       subtitle:
-        'Partagez-nous votre vision. Nous étudions chaque demande avec la plus grande attention.',
+        'Notre équipe est à votre écoute. Écrivez-nous quelques mots sur votre projet.',
       name: 'Nom complet',
       email: 'Adresse e-mail',
-      message: 'Votre projet',
-      send: 'Envoyer la demande',
+      message: 'Votre message',
+      send: 'Envoyer',
       sent: 'Merci, votre message a bien été transmis.',
-      studio: 'Atelier',
-      phone: 'Téléphone',
-      emailLabel: 'E-mail',
     },
 
     // ---- Pied de page ----
     footer: {
-      tagline: 'Architecture alpine de luxe',
-      rights: 'Tous droits réservés.',
+      address: 'Adresse',
+      phone: 'Téléphone',
+      email: 'E-mail',
+      hours: 'Heures d’ouverture',
+      weekdays: 'Lun – Ven',
+      weekend: 'Sam – Dim',
+      weekdaysValue: '8:00 – 18:00',
+      weekendValue: 'Uniquement sur rendez-vous',
       legal: 'Mentions légales',
-      privacy: 'Confidentialité',
+      privacy: 'Déclaration relative à la protection des données',
+      rights: 'Tous droits réservés.',
     },
   },
 
   // ============================================================
 
   en: {
-    // ---- Navigation ----
     nav: {
       home: 'Home',
-      philosophy: 'Philosophy',
+      about: 'About us',
       projects: 'Projects',
-      experience: '3D Experience',
       contact: 'Contact',
     },
 
-    // ---- Hero ----
     hero: {
-      eyebrow: 'Alpine Architecture · Since 1998',
-      titleLine1: 'The art of',
-      titleLine2: 'mountain living',
-      subtitle:
-        'Contemporary chalets and minimalist villas where stone, timber and light converse with the alpine landscape.',
-      cta: 'Discover our projects',
-      ctaSecondary: 'Our philosophy',
-      scroll: 'Scroll',
+      eyebrow: 'Architect · Verbier',
+      title: 'Combining tradition and modernity',
+      p1: 'P. COUPY SA Architecture is an architecture firm based in Verbier.',
+      p2: 'We specialise in traditional mountain construction while staying close to contemporary design.',
+      cta: 'Learn more',
+      since: 'Since 1999',
+      band: 'Our team listens closely to your needs and your wishes.',
+      bandCta: 'Tradition and modernity',
     },
 
-    // ---- Philosophy ----
-    philosophy: {
-      eyebrow: 'Our philosophy',
-      title: 'Building in harmony with the landscape',
-      paragraph1:
-        'Every project begins with a careful reading of the site: the slope, the path of the sun, the line of the ridges. We design architecture that yields to the mountain rather than defying it.',
-      paragraph2:
-        'Noble, durable materials — local solid timber, dry stone, full-height glass — assembled with artisanal precision. Here, luxury is measured by the rightness of proportion and the quality of silence.',
-      pillars: [
+    about: {
+      eyebrow: 'The firm',
+      title: 'About us',
+      p1: 'We are an architecture firm based in Verbier, in the heart of the Swiss Alps.',
+      p2: 'Since our beginnings in 1999, we have successfully carried out each of our projects.',
+      p3: 'Our team remains deliberately small, so we can offer personalised support to our clients and meet every one of their needs.',
+      cta: 'Contact us',
+
+      servicesTitle: 'What we do',
+      servicesIntro:
+        'We support you throughout your project, from the first idea to the finished build, site supervision included.',
+      groups: [
         {
-          title: 'Noble materials',
-          text: 'Solid timber, local stone and brushed bronze, chosen to age with grace.',
+          title: 'Architecture',
+          items: [
+            'Individual homes, villas and chalets',
+            'Collective housing',
+            'Swimming pools, spas',
+            'Public buildings',
+            'Renovations and restorations',
+          ],
         },
         {
-          title: 'Site integration',
-          text: 'Volumes shaped to embrace the slope and frame the purest of views.',
+          title: 'Interior architecture',
+          items: ['Interior design'],
+        },
+      ],
+      servicesCta: 'View our work',
+    },
+
+    projects: {
+      eyebrow: 'Our work',
+      title: 'Our projects',
+      subtitle:
+        'From exceptional chalets to public buildings, discover the diversity of our mountain projects.',
+      discover: 'View our work',
+      categories: [
+        {
+          key: 'chalets',
+          title: 'Chalets',
+          text: 'Contemporary chalets and private residences in timber and stone.',
         },
         {
-          title: 'Natural light',
-          text: 'An orchestration of light from dawn to dusk, throughout the seasons.',
+          key: 'public',
+          title: 'Public buildings',
+          text: 'Facilities and collective buildings integrated into the alpine landscape.',
         },
         {
-          title: 'Bespoke craft',
-          text: 'Every detail drawn, every room unique, for a place that is truly yours.',
+          key: 'apartments',
+          title: 'Apartments',
+          text: 'High-end apartment fit-outs and renovations.',
         },
       ],
     },
 
-    // ---- Portfolio ----
-    portfolio: {
-      eyebrow: 'Selected works',
-      title: 'Projects',
-      subtitle:
-        'A selection of private residences and contemporary retreats nestled at high altitude.',
-      viewProject: 'View project',
-      items: [
-        {
-          title: 'Belvédère Chalet',
-          location: 'Megève, France',
-          year: '2023',
-          category: 'Private residence',
-          description:
-            'A 480 m² chalet cantilevered over the valley, blending smoked oak and Savoie stone.',
-        },
-        {
-          title: 'Cristallin Villa',
-          location: 'Verbier, Switzerland',
-          year: '2022',
-          category: 'Contemporary villa',
-          description:
-            'Pure volumes in pale concrete with full-height glazing framing the Combins massif.',
-        },
-        {
-          title: 'Solstice Retreat',
-          location: 'Cortina, Italy',
-          year: '2021',
-          category: 'Mountain retreat',
-          description:
-            'A minimalist larch shell set on a dry-stone base, opening onto the Dolomites.',
-        },
-        {
-          title: 'Aiguille Lodge',
-          location: 'Chamonix, France',
-          year: '2024',
-          category: 'Family residence',
-          description:
-            'A sculpted roofline and vast suspended terraces facing the Mont-Blanc range.',
-        },
-      ],
-    },
-
-    // ---- 3D Section ----
-    experience: {
-      eyebrow: 'Immersive experience',
-      title: 'Explore the architecture in 3D',
-      subtitle:
-        'Rotate, zoom and discover the volumes of our signature chalet. Drag to spin the model.',
-      hint: 'Click-drag to rotate · scroll to zoom',
-      toggleAuto: 'Auto-rotate',
-    },
-
-    // ---- Contact ----
     contact: {
-      eyebrow: 'Let us talk',
-      title: 'Let us bring your project to life',
-      subtitle:
-        'Share your vision with us. We study every request with the utmost care.',
+      eyebrow: 'Contact',
+      title: 'Let’s talk about your project',
+      subtitle: 'Our team is here to help. Tell us a few words about your project.',
       name: 'Full name',
       email: 'Email address',
-      message: 'Your project',
-      send: 'Send request',
+      message: 'Your message',
+      send: 'Send',
       sent: 'Thank you, your message has been sent.',
-      studio: 'Studio',
-      phone: 'Phone',
-      emailLabel: 'Email',
     },
 
-    // ---- Footer ----
     footer: {
-      tagline: 'Luxury alpine architecture',
-      rights: 'All rights reserved.',
+      address: 'Address',
+      phone: 'Phone',
+      email: 'Email',
+      hours: 'Opening hours',
+      weekdays: 'Mon – Fri',
+      weekend: 'Sat – Sun',
+      weekdaysValue: '8:00 – 18:00',
+      weekendValue: 'By appointment only',
       legal: 'Legal notice',
-      privacy: 'Privacy',
+      privacy: 'Data protection statement',
+      rights: 'All rights reserved.',
     },
   },
+}
+
+// ============================================================
+//  DONNÉES PARTAGÉES (non traduites) — coordonnées du cabinet.
+// ============================================================
+export const company = {
+  name: 'P. COUPY SA Architecture',
+  addressLines: ['Route de Verbier Station 17', '1936 Verbier'],
+  phones: ['+41 (0)27 771 61 71', '+41 (0)79 678 14 19'],
+  email: 'info@pcoupysa.com',
 }
