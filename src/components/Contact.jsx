@@ -31,7 +31,7 @@ export default function Contact() {
   const details = [
     { label: t.contact.studio, value: '12 Route des Cimes, Megève' },
     { label: t.contact.phone, value: '+33 (0)4 50 00 00 00' },
-    { label: t.contact.emailLabel, value: 'contact@alpina-architectes.com' },
+    { label: t.contact.emailLabel, value: 'contact@pcoupysa.com' },
   ]
 
   return (

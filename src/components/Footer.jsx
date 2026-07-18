@@ -4,6 +4,7 @@
 // ============================================================
 
 import { useTranslation } from '../i18n/LanguageContext'
+import Logo from './ui/Logo'
 
 export default function Footer() {
   const t = useTranslation()
@@ -14,9 +15,9 @@ export default function Footer() {
       <div className="container-luxe">
         <div className="flex flex-col items-center justify-between gap-8 md:flex-row md:items-end">
           {/* Logo + signature */}
-          <div className="text-center md:text-left">
-            <span className="font-serif text-3xl tracking-wide text-ink">ALPINA</span>
-            <p className="mt-2 text-sm text-graphite/60">{t.footer.tagline}</p>
+          <div className="flex flex-col items-center md:items-start">
+            <Logo size="lg" />
+            <p className="mt-3 text-sm text-graphite/60">{t.footer.tagline}</p>
           </div>
 
           {/* Navigation secondaire */}
@@ -39,7 +40,7 @@ export default function Footer() {
         {/* Trait + bas de page */}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-stone/50 pt-6 text-xs text-graphite/50 md:flex-row">
           <p>
-            © {year} ALPINA Architectes. {t.footer.rights}
+            © {year} P. Coupy SA Architecture. {t.footer.rights}
           </p>
           <div className="flex items-center gap-6">
             <a href="#" className="transition-colors hover:text-ink">

@@ -1,4 +1,4 @@
-# ALPINA — Cabinet d'Architecture Alpine de Luxe
+# P. COUPY SA ARCHITECTURE — Cabinet d'Architecture Alpine de Luxe
 
 Site vitrine ultra-luxueux et moderne pour un cabinet d'architecture haut de
 gamme, dans une esthétique **« Alpin Luxe »** : tons clairs, chaleureux et
@@ -95,4 +95,4 @@ src/
 
 ---
 
-© ALPINA Architectes — Modèle de démonstration.
+© P. Coupy SA Architecture — Modèle de démonstration.

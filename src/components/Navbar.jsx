@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from '../i18n/LanguageContext'
 import LanguageSelector from './ui/LanguageSelector'
+import Logo from './ui/Logo'
 
 export default function Navbar() {
   const t = useTranslation()
@@ -38,12 +39,8 @@ export default function Navbar() {
     >
       <nav className="container-luxe flex items-center justify-between">
         {/* ---- Logo ---- */}
-        <a href="#home" className="flex items-center gap-2 group">
-          <span className="font-serif text-2xl tracking-wide text-ink">ALPINA</span>
-          <span className="hidden h-4 w-px bg-bronze/40 sm:block" />
-          <span className="hidden text-[10px] uppercase tracking-luxe text-bronze sm:block">
-            Architectes
-          </span>
+        <a href="#home" className="group flex items-center" aria-label="P. Coupy SA Architecture">
+          <Logo size="sm" />
         </a>
 
         {/* ---- Liens desktop ---- */}
