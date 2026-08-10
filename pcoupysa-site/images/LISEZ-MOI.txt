@@ -1,0 +1,9 @@
+Dépose tes photos dans ce dossier (ex. chalet-verbier.jpg).
+
+Conseils :
+- Format : .jpg ou .webp
+- Largeur : environ 1600 px
+- Poids : moins de 400 Ko par image (pour un site rapide)
+
+Ensuite, dans index.html, cherche « REMPLACER PAR UNE PHOTO » et suis
+l'exemple du fichier GUIDE.md.
