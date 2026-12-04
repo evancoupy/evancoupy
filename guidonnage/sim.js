@@ -6,7 +6,10 @@
   const ROAD = { wall: 0, bar: 12.25, lines: [0.5, 4.25, 8.0, 11.75] };
   const LANE = [2.375, 6.125, 9.875];
   const KMH = 3.6;
-  const T_DIV = 2.6;
+  const T_C = 10.0;   // instant où l'on passe à la hauteur de la voiture à 400 m (et du camion)
+  const DIV = { reel: T_C - 1.9, mur: T_C - 1.9, spin: T_C - 1.05, voiture: T_C - 0.95 };
+  const T_DIV = DIV.mur;
+  let XC = null;
 
   const SPEC = {
     gt3: { m: 1600, I: 2300, a: 1.50, b: 0.96, h: 0.45, lf: 2.45, lr: 2.12, wid: 1.85, Cf: 95000, Cr: 160000, CdA: 0.80, mu: 1.1, tw: 0.8 },
@@ -26,16 +29,18 @@
   }
 
   /* trajectoire voulue de la GT3 (guidonnage puis scénario) */
-  function wobbleY(t, scen) {
-    const tw = 1.0, f = 1.4;
-    let A = 0.32 * smooth((t - tw) / 1.6);
-    if (scen === 'reel') A *= 1 - smooth((t - 3.4) / 2.6);
-    return LANE[0] + A * Math.sin(2 * Math.PI * f * (t - tw));
+  function pulse(t, c, w) { const d = (t - c) / w; return Math.abs(d) < 1 ? 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
+  // 1er guidonnage à 300 km/h, puis gros guidonnage à 250 en dépassant la voiture et le camion
+  function wobbleY(t) {
+    const ep1 = 0.28 * pulse(t, 1.7, 1.5) * Math.sin(2 * Math.PI * 0.85 * (t - 0.2));
+    const ep2 = 0.25 * pulse(t, T_C - 3.3, 1.1) - 0.85 * pulse(t, T_C - 1.45, 1.1) + 1.6 * pulse(t, T_C - 0.35, 1.1)
+      - 0.6 * pulse(t, T_C + 0.75, 1.1) + 0.22 * pulse(t, T_C + 1.85, 1.1);
+    return LANE[0] + ep1 + ep2;
   }
   function pathY(t, scen) {
-    const yw = wobbleY(t, scen);
-    if (scen === 'mur') return yw + (-1.6 - yw) * smooth((t - T_DIV) / 0.55);
-    if (scen === 'voiture') return yw + (LANE[1] - 0.6 - yw) * smooth((t - T_DIV) / 0.7);
+    const yw = wobbleY(t);
+    if (scen === 'mur') return yw + (-1.9 - yw) * smooth((t - DIV.mur) / 0.95);
+    if (scen === 'voiture') return yw + (LANE[1] + 0.3 - yw) * smooth((t - DIV.voiture) / 0.75);
     return yw;
   }
 
@@ -119,20 +124,23 @@
     return { j, vn: -vn, vt };
   }
 
-  function run(scen) {
+  function run(scen, solo) {
     const R = rng(scen.length * 7919 + 13);
     const me = veh('gt3', 'gt3', 0, LANE[0], 300, { ctl: 'path', cruise: 0 });
-    const vN = 190 / KMH;
-    // voiture du milieu placée pour être à notre hauteur au moment critique (≈ 3 m devant)
-    const xMeet = 254.5, tMeet = 3.45;
-    const V = [me,
-      veh('voisine', 'car', xMeet - vN * tMeet, LANE[1], 190),
-      veh('auto1', 'car', 200, LANE[1], 160),
-      veh('auto2', 'car', 400, LANE[1], 160),
-      veh('camion', 'truck', 401, LANE[2], 85)];
-    const frames = [], events = [], parts = [], contacts = {};
+    if (!solo && XC === null) { const r0 = run('reel', true); XC = r0.frames[Math.round(T_C * 60)].v[0][0]; }
+    const V = [me];
+    const tDiv = DIV[scen];
+    if (!solo) {
+      // la voiture à 400 m et le camion sont à notre hauteur à T_C, comme dans le récit
+      const vC = (XC + 0.6 - 400) / T_C * KMH, vT = 92;
+      V.push(veh('voisine', 'car', 400, LANE[1], vC),
+        veh('auto0', 'car', 12, LANE[1], 140),
+        veh('auto1', 'car', 200, LANE[1], 130),
+        veh('camion', 'truck', XC - 0.5 - vT / KMH * T_C, LANE[2], vT));
+    }
+    const frames = [], events = [], parts = [], contacts = {}, near = {};
     let tRec = 0, t = 0;
-    const T_MAX = 13;
+    const T_MAX = solo ? T_C + 0.2 : 26;
     let allStill = 0;
 
     function contact(A, B, px, py, nx, ny, pen, e, muc) {
@@ -179,9 +187,12 @@
           const yd = pathY(t, scen), ydd = (pathY(t + 0.01, scen) - pathY(t - 0.01, scen)) / 0.02;
           steer(v, t, yd, ydd, DT);
           const kmh = speed(v) * KMH;
-          v.brake = scen === 'reel' ? (kmh > 205 ? (t < 3 ? 4.5 : 2.5) : 0) : (kmh > 250 ? 4.5 : 0.6);
-          if (scen === 'reel' && kmh < 205) { v.drive = (200 / KMH - speed(v)) * 4000 + 0.5 * RHO * v.sp.CdA * speed(v) ** 2; v.brake = 0; }
-          if (scen === 'spin' && t >= T_DIV) { v.ctl = 'spin'; v.t0 = t; }
+          let target = t < 1.2 ? 300 : 250;
+          if (scen === 'reel' && t > T_C + 2.4) target = 200;
+          if (scen !== 'reel' && t >= tDiv) target = 0;
+          if (kmh > target + 1.5) { v.brake = t >= tDiv && scen !== 'reel' ? 6 : (target === 200 ? 2.2 : 4.6); v.drive = 0; }
+          else { v.brake = 0; v.drive = (target / KMH - speed(v)) * 4000 + 0.5 * RHO * v.sp.CdA * speed(v) ** 2; }
+          if (scen === 'spin' && t >= tDiv) { v.ctl = 'spin'; v.t0 = t; }
         } else if (v.ctl === 'spin') {
           const k = t - v.t0;
           v.muR = k < 1.1 ? 1 - 0.5 * smooth(k / 0.25) : 0.5 + 0.5 * smooth((k - 1.1) / 0.4);
@@ -242,13 +253,24 @@
         }
       }
       t += DT;
+      if (t >= tRec && !solo && !events.length) {
+        // écarts minimaux (mur, autres véhicules) tant qu'il n'y a pas eu de choc
+        const cm = corners(me), yMin = Math.min(...cm.map(p => p.y)), yMax = Math.max(...cm.map(p => p.y));
+        const keep = (k, gap, x, y) => { if (gap < 1.6 && (!near[k] || gap < near[k].gap)) near[k] = { k, gap, t, x, y }; };
+        keep('mur', yMin - ROAD.wall, me.x, ROAD.wall);
+        for (const o of V) if (o !== me) {
+          const co = corners(o), ox0 = Math.min(...co.map(p => p.x)), ox1 = Math.max(...co.map(p => p.x));
+          const mx0 = Math.min(...cm.map(p => p.x)), mx1 = Math.max(...cm.map(p => p.x));
+          if (mx1 > ox0 && mx0 < ox1) keep(o.id, Math.min(...co.map(p => p.y)) - yMax, Math.max(mx0, ox0) / 2 + Math.min(mx1, ox1) / 2, (yMax + Math.min(...co.map(p => p.y))) / 2);
+        }
+      }
       if (t >= tRec) {
         frames.push({ t, v: V.map(v => [v.x, v.y, v.th, speed(v) * KMH, v.brake > 1 ? 1 : 0, v.delta, v.vx, v.vy]) });
         tRec += REC;
       }
-      const moving = scen === 'reel' ? true : V.slice(0, 2).some(v => speed(v) > 0.4);
+      const moving = scen === 'reel' ? true : V.some(v => (v === me || v.ctl === 'none') && speed(v) > 0.4);
       allStill = moving ? 0 : allStill + DT;
-      if (scen === 'reel' && t > 9) break;
+      if (scen === 'reel' && t > T_C + 5) break;
       if (allStill > 1.5) break;
     }
     // Δv de la GT3 pour chaque choc (sur 0,15 s)
@@ -262,9 +284,9 @@
         if (j >= 0) { const c = frames[f0].v[j], d = frames[f1].v[j]; ep.dvB = Math.hypot(d[6] - c[6], d[7] - c[7]) * KMH; }
       }
     }
-    return { scen, frames, events, parts, veh: V.map(v => ({ id: v.id, kind: v.kind, sp: v.sp, dents: v.dents, skid: v.skid })), T: frames[frames.length - 1].t };
+    return { scen, tDiv, near: Object.values(near).sort((a, b) => a.t - b.t), frames, events, parts, veh: V.map(v => ({ id: v.id, kind: v.kind, sp: v.sp, dents: v.dents, skid: v.skid })), T: frames[frames.length - 1].t };
   }
 
-  const API = { run, ROAD, LANE, SPEC, T_DIV, KMH };
+  const API = { run, ROAD, LANE, SPEC, T_DIV, T_C, DIV, KMH };
   if (typeof module !== 'undefined') module.exports = API; else G.CrashSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);
