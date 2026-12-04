@@ -31,11 +31,12 @@
   /* trajectoire voulue de la GT3 (guidonnage puis scénario) */
   function pulse(t, c, w) { const d = (t - c) / w; return Math.abs(d) < 1 ? 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
   // 1er guidonnage à 300 km/h, puis gros guidonnage à 250 en dépassant la voiture et le camion
+  // le guidonnage démarre en arrivant à 250 km/h et s'amplifie jusqu'au dépassement de la voiture et du camion
+  const AMP = [0.15, -0.25, 0.35, -0.45, 0.6, -0.85, 1.2, -0.35, 0.12, -0.04];
   function wobbleY(t) {
-    const ep1 = 0.28 * pulse(t, 1.7, 1.5) * Math.sin(2 * Math.PI * 0.85 * (t - 0.2));
-    const ep2 = 0.25 * pulse(t, T_C - 3.3, 1.1) - 0.85 * pulse(t, T_C - 1.45, 1.1) + 1.6 * pulse(t, T_C - 0.35, 1.1)
-      - 0.6 * pulse(t, T_C + 0.75, 1.1) + 0.22 * pulse(t, T_C + 1.85, 1.1);
-    return LANE[0] + ep1 + ep2;
+    let y = LANE[0];
+    for (let k = 0; k < AMP.length; k++) y += AMP[k] * pulse(t, T_C - 0.35 - 1.1 * (6 - k), 1.1);
+    return y;
   }
   function pathY(t, scen) {
     const yw = wobbleY(t);
@@ -151,7 +152,7 @@
       A.x += nx * pen * 0.6 * wa; A.y += ny * pen * 0.6 * wa;
       if (B) { B.x -= nx * pen * 0.6 * (1 - wa); B.y -= ny * pen * 0.6 * (1 - wa); }
       let ep = contacts[key];
-      if (!ep || t - ep.last > 0.25) {
+      if (!ep || t - ep.last > 0.6) {
         if (!r) return;
         const other = B ? B : null;
         ep = contacts[key] = { key, a: A.id, b: B ? B.id : key.split('|')[1], t0: t, last: t, x: px, y: py,
@@ -187,11 +188,12 @@
           const yd = pathY(t, scen), ydd = (pathY(t + 0.01, scen) - pathY(t - 0.01, scen)) / 0.02;
           steer(v, t, yd, ydd, DT);
           const kmh = speed(v) * KMH;
-          let target = t < 1.2 ? 300 : 250;
-          if (scen === 'reel' && t > T_C + 2.4) target = 200;
-          if (scen !== 'reel' && t >= tDiv) target = 0;
-          if (kmh > target + 1.5) { v.brake = t >= tDiv && scen !== 'reel' ? 6 : (target === 200 ? 2.2 : 4.6); v.drive = 0; }
-          else { v.brake = 0; v.drive = (target / KMH - speed(v)) * 4000 + 0.5 * RHO * v.sp.CdA * speed(v) ** 2; }
+          // freinage de 300 à 250, puis pied levé (ni frein ni accélérateur) pendant le guidonnage
+          if (!v.at250 && kmh <= 250) v.at250 = t;
+          v.drive = 0;
+          v.brake = t < 0.2 ? 0 : !v.at250 ? 4.6 : 0;
+          if (scen === 'reel' && t > T_C + 2.4 && kmh > 180) v.brake = 2.2;
+          if (scen !== 'reel' && t >= tDiv) v.brake = 6;
           if (scen === 'spin' && t >= tDiv) { v.ctl = 'spin'; v.t0 = t; }
         } else if (v.ctl === 'spin') {
           const k = t - v.t0;
@@ -284,7 +286,7 @@
         if (j >= 0) { const c = frames[f0].v[j], d = frames[f1].v[j]; ep.dvB = Math.hypot(d[6] - c[6], d[7] - c[7]) * KMH; }
       }
     }
-    return { scen, tDiv, near: Object.values(near).sort((a, b) => a.t - b.t), frames, events, parts, veh: V.map(v => ({ id: v.id, kind: v.kind, sp: v.sp, dents: v.dents, skid: v.skid })), T: frames[frames.length - 1].t };
+    return { scen, tDiv, at250: me.at250, near: Object.values(near).sort((a, b) => a.t - b.t), frames, events, parts, veh: V.map(v => ({ id: v.id, kind: v.kind, sp: v.sp, dents: v.dents, skid: v.skid })), T: frames[frames.length - 1].t };
   }
 
   const API = { run, ROAD, LANE, SPEC, T_DIV, T_C, DIV, KMH };
