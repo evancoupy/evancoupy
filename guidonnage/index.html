@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guidonnage à 300 km/h</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* VOICE everyday, sobre : on rejoue un quasi-accident, sans spectacle
+   IDEA la signalisation de l'Autobahn (bleu, lettrage DIN) et un plan vu du ciel d'un rapport d'expertise
+   PICTURE le tronçon d'autoroute vu de dessus, la GT3 suivie par la caméra, traces, chocs, débris
+   COLOUR bleu panneau #0b4ea2, asphalte #34373c, GT3 orange #ff6a1a, chocs rouge #e5262b
+   TYPE Barlow Condensed (chiffres, titres) + Barlow (texte)
+   LAYOUT bandeau bleu avec les 4 scénarios, route pleine largeur, commandes, puis chronologie | coupe et hypothèses ; tout s'empile sous 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d131b);--ink:light-dark(#111820,#e8edf3);--mute:light-dark(#56616e,#9aa7b6);--rule:light-dark(#dfe4ea,#243142);--panel:light-dark(#f1f4f8,#141d28);--blue:#0b4ea2;--red:#e5262b;--gt3:#ff6a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+header{background:var(--blue);color:#fff;padding-top:22px;padding-bottom:16px}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Barlow Condensed",Arial,sans-serif;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+header p{margin:0 0 14px;max-width:70ch;color:#dce7f7}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{font:600 17px/1.1 "Barlow Condensed",Arial,sans-serif;color:#fff;background:transparent;border:2px solid #ffffffaa;border-radius:6px;padding:10px 14px;min-height:44px;cursor:pointer}
+.tabs button:hover{background:#ffffff1f}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
+.tabs button:focus-visible,.ctl button:focus-visible,.ctl input:focus-visible,.ctl select:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+.stage{position:relative;background:#2c2f33;height:clamp(300px,52vh,520px)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:max(4vw,16px);top:10px;color:#fff;pointer-events:none;background:#000000a6;border-radius:6px;padding:4px 12px 6px}
+.hud b{font:700 clamp(40px,6vw,64px)/1 "Barlow Condensed",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.hud span{font:600 18px "Barlow Condensed",Arial,sans-serif;margin-left:4px}
+.hud div{font:500 16px/1.3 Barlow,Arial,sans-serif}
+.phase{position:absolute;right:max(4vw,16px);top:14px;background:#000a;color:#fff;border-radius:4px;padding:6px 10px;font:600 17px "Barlow Condensed",Arial,sans-serif;pointer-events:none}
+.phase.hit{background:var(--red)}
+.mini{height:56px;position:relative;background:#1f2226}
+.mini canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-top:12px;padding-bottom:12px;background:var(--panel);border-bottom:1px solid var(--rule)}
+.ctl button,.ctl select{font:600 16px Barlow,Arial,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctl button.main{background:var(--blue);border-color:var(--blue);color:#fff;min-width:110px}
+.ctl label{display:flex;align-items:center;gap:6px;font-size:16px;white-space:nowrap}
+.ctl input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+.tl{flex:1 1 260px;position:relative;padding-top:10px}
+.tl input{width:100%;accent-color:var(--blue);height:30px;margin:0}
+.tl .mk{position:absolute;top:0;width:3px;height:12px;background:var(--red);border-radius:2px;transform:translateX(-1px)}
+.tl .mk.div{background:#ffb400}
+.tnow{font:600 17px "Barlow Condensed",Arial,sans-serif;font-variant-numeric:tabular-nums;width:5.2em;text-align:right}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);padding-top:26px;padding-bottom:40px;max-width:1320px}
+h2{font:700 clamp(24px,2.6vw,30px)/1.1 "Barlow Condensed",Arial,sans-serif;margin:0 0 8px}
+h3{font:600 20px/1.2 "Barlow Condensed",Arial,sans-serif;margin:24px 0 6px}
+.lead{margin:0 0 14px;max-width:68ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:0;border-top:2px solid var(--ink);margin:6px 0 18px}
+.figs div{padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+.figs b{display:block;font:700 34px/1 "Barlow Condensed",Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.figs b small{font-size:18px;font-weight:600;margin-left:3px}
+.figs span{font-size:14px;color:var(--mute)}
+.figs .r b{color:var(--red)}
+ol.ev{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+ol.ev li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--rule);cursor:pointer}
+ol.ev li:hover{background:var(--panel)}
+ol.ev time{font:600 17px "Barlow Condensed",Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+ol.ev .hit time{color:var(--red)}
+.xs svg{width:100%;height:auto;display:block}
+.xs text{font:500 17px Barlow,Arial,sans-serif;fill:var(--mute)}
+ul.hyp{margin:0;padding-left:18px}
+ul.hyp li{margin:3px 0}
+.note{font-size:14px;color:var(--mute);margin-top:18px;max-width:68ch}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(260px,44vh,380px)}.phase{top:auto;bottom:10px}}
+@media(prefers-reduced-motion:reduce){.tabs button{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Guidonnage à 300 km/h : et si le volant avait échappé ?</h1>
+  <p>Autobahn à 3 voies, GT3 992 dans la voie de gauche. Freinage de 300 à 250 km/h, l'avant se charge, la voiture se met à guidonner. Vue de dessus, rejouée avec un modèle physique simplifié.</p>
+  <div class="tabs" role="group" aria-label="Scénario">
+    <button id="t-reel" data-s="reel">Ce qui s'est passé</button>
+    <button id="t-mur" data-s="mur">1 · Choc contre le mur de gauche</button>
+    <button id="t-spin" data-s="spin">2 · Tête-à-queue</button>
+    <button id="t-voiture" data-s="voiture">3 · Choc avec la voiture de droite</button>
+  </div>
+</header>
+
+<div class="stage" id="stage">
+  <canvas id="cv" aria-label="Vue de dessus de l'autoroute et des véhicules"></canvas>
+  <div class="hud"><b id="spd">300</b><span>km/h</span><div id="hudsub">GT3 · voie de gauche</div></div>
+  <div class="phase" id="phase">Freinage</div>
+</div>
+<div class="mini"><canvas id="mini" aria-label="Plan d'ensemble des 700 premiers mètres"></canvas></div>
+
+<div class="ctl band">
+  <button class="main" id="play">Pause</button>
+  <button id="again">Rejouer</button>
+  <label>Vitesse <select id="rate"><option value="1">Temps réel</option><option value="0.5" selected>Ralenti ×½</option><option value="0.25">Ralenti ×¼</option><option value="0.1">Ralenti ×1/10</option></select></label>
+  <label>Vue <select id="zoom"><option value="near">Près</option><option value="far">Large</option></select></label>
+  <label id="ghostl"><input type="checkbox" id="ghost" checked> Fantôme du vrai trajet</label>
+  <div class="tl" id="tl"><input type="range" id="scrub" min="0" max="10" step="0.01" value="0" aria-label="Temps"></div>
+  <span class="tnow" id="tnow">0,00 s</span>
+</div>
+
+<main class="band">
+  <section>
+    <h2 id="sTitle">—</h2>
+    <p class="lead" id="sLead"></p>
+    <div class="figs" id="figs"></div>
+    <h3>Chronologie</h3>
+    <ol class="ev" id="ev"></ol>
+    <p class="note">Cliquez une ligne pour sauter à ce moment. Les chocs sont repérés en rouge sur la barre de temps, la perte de contrôle en jaune.</p>
+  </section>
+  <aside>
+    <h2>La route, en coupe</h2>
+    <div class="xs">
+      <svg viewBox="0 0 600 154" role="img" aria-label="Coupe de la route : mur haut à gauche, trois voies, muret d'environ 1 mètre à base trapézoïdale à droite">
+        <rect x="0" y="100" width="600" height="3" fill="#6b7480"/>
+        <rect x="30" y="44" width="20" height="56" fill="#b9bec4"/><rect x="30" y="44" width="5" height="56" fill="#d9dde1"/>
+        <rect x="50" y="100" width="490" height="6" fill="#34373c"/>
+        <g fill="#fff"><rect x="68" y="98" width="6" height="2"/><rect x="218" y="98" width="6" height="2"/><rect x="368" y="98" width="6" height="2"/><rect x="516" y="98" width="6" height="2"/></g>
+        <path d="M540 100 L547 86 L547 60 L557 60 L557 86 L564 100 Z" fill="#b9bec4"/><path d="M540 100 L547 86 L547 60 L550 60 L550 88 L544 100 Z" fill="#d9dde1"/>
+        <rect x="564" y="100" width="36" height="6" fill="#5d7b45"/>
+        <path d="M110 100 L110 72 Q113 52 132 50 L160 50 Q178 52 181 72 L181 100 Z" fill="var(--gt3)"/>
+        <rect x="104" y="58" width="82" height="6" rx="2" fill="#1d2228"/><rect x="118" y="64" width="4" height="8" fill="#1d2228"/><rect x="168" y="64" width="4" height="8" fill="#1d2228"/>
+        <rect x="114" y="78" width="14" height="5" rx="2" fill="#ff3030"/><rect x="163" y="78" width="14" height="5" rx="2" fill="#ff3030"/>
+        <path d="M259 100 L259 70 Q262 44 285 42 L305 42 Q328 44 331 70 L331 100 Z" fill="#c9ced5"/>
+        <rect x="268" y="48" width="54" height="16" rx="3" fill="#56616e"/>
+        <text x="40" y="126" text-anchor="middle">mur</text>
+        <text x="145" y="126" text-anchor="middle">gauche</text>
+        <text x="295" y="126" text-anchor="middle">milieu</text>
+        <text x="445" y="126" text-anchor="middle">droite</text>
+        <text x="566" y="126" text-anchor="middle">muret 1 m</text>
+        <text x="145" y="146" text-anchor="middle">GT3</text>
+        <text x="295" y="146" text-anchor="middle">voisine</text>
+      </svg>
+    </div>
+    <p>Le mur de gauche ne cède pas : sous un angle faible, il renvoie la voiture vers les voies au lieu de l'arrêter. À droite, le pied en trapèze du muret fait monter la roue et redresse la voiture. Sous un angle plus fort, il peut servir de tremplin et provoquer un tonneau, ce que cette vue en 2D ne montre pas.</p>
+    <h3>Pourquoi ça guidonne</h3>
+    <p>Au freinage, le poids bascule vers l'avant et l'arrière s'allège : ses pneus tiennent moins bien latéralement, alors que la voiture en a le plus besoin. À 250 km/h, on parcourt 69 m par seconde, donc la moindre correction du volant déplace la voiture de plusieurs dizaines de centimètres en un instant. Si une correction arrive en retard, elle amplifie l'oscillation suivante au lieu de la calmer. Tenir le volant fermement et droit, sans corriger trop fort, laisse l'oscillation s'éteindre.</p>
+    <h3>Hypothèses de la simulation</h3>
+    <ul class="hyp">
+      <li>GT3 992 : 1 600 kg avec deux personnes, environ 61 % du poids sur l'arrière, pneus sport sur route sèche.</li>
+      <li>Freinage d'environ 0,5 g de 300 à 250 km/h, puis freinage à fond (ABS) une fois le contrôle perdu.</li>
+      <li>Voiture à droite : 190 km/h, à votre hauteur au moment critique. Sa position exacte est supposée.</li>
+      <li>Voitures à 200 et 400 m sur la voie du milieu : 160 km/h. Camion sur la voie de droite : 85 km/h.</li>
+      <li>Les autres conducteurs freinent à fond 0,9 s après avoir vu le danger.</li>
+      <li>Voies de 3,75 m, pas de bande d'arrêt d'urgence.</li>
+    </ul>
+    <p class="note">Modèle 2D simplifié : pas de tonneau, pas de déformation réelle de la carrosserie, et rien sur les blessures. Il donne des ordres de grandeur, pas la reconstitution exacte de ce qui se serait passé. Une petite différence au départ (angle, position de la voiture voisine) change beaucoup la suite.</p>
+  </aside>
+</main>
+
+<script src="sim.js"></script>
+<script>
+{
+const S = window.CrashSim;
+const $ = id => document.getElementById(id);
+const COL = { gt3: '#ff6a1a', voisine: '#d4d9df', auto1: '#5d6775', auto2: '#eef0f3', camion: '#f2f4f6', glass: '#cfe6f5' };
+const NAME = { gt3: 'votre GT3', voisine: 'la voiture à droite', auto1: 'la voiture à 200 m', auto2: 'la voiture à 400 m', camion: 'le camion', mur: 'le mur de gauche', muret: 'le muret de droite' };
+const SC = {
+  reel: { hash: 'reel', title: "Ce qui s'est passé : le volant est tenu", lead: "Le guidonnage démarre vers 270 km/h, pendant le freinage. Le volant est tenu droit et ferme, sans grosse correction : l'oscillation s'éteint en quelques secondes et la voiture reste dans sa voie." },
+  mur: { hash: 'mur', title: "Scénario 1 : la GT3 part dans le mur de gauche", lead: "Au sommet d'une oscillation, le nez part vers la gauche. Il n'y a qu'environ 1,5 m entre la voiture et le béton : à cette vitesse, c'est franchi en une fraction de seconde. Choc rasant, puis le mur renvoie la voiture vers les voies." },
+  spin: { hash: 'tete-a-queue', title: "Scénario 2 : le tête-à-queue", lead: "L'arrière, allégé par le freinage, décroche au moment d'une oscillation. Une 911 a son moteur à l'arrière : une fois lancé, l'arrière continue de tourner comme un pendule. La voiture glisse en tournant sur elle-même, sans direction possible." },
+  voiture: { hash: 'voiture', title: "Scénario 3 : la GT3 percute la voiture de droite", lead: "L'oscillation part vers la droite et la GT3 quitte sa voie alors que la voiture du milieu est à sa hauteur. Le contact se fait de côté, sous un petit angle, avec environ 50 km/h d'écart de vitesse." }
+};
+const fmt = (x, d = 0) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const runs = {};
+const get = s => runs[s] || (runs[s] = S.run(s));
+
+let scen = 'mur', run = null, tNow = 0, playing = true, last = 0;
+const cv = $('cv'), cx = cv.getContext('2d'), mini = $('mini'), mx = mini.getContext('2d');
+let W = 0, H = 0, DPR = 1, MW = 0, MH = 0;
+
+/* bruit d'asphalte */
+const noise = document.createElement('canvas'); noise.width = noise.height = 192;
+{ const n = noise.getContext('2d'), im = n.createImageData(192, 192); let s = 7;
+  for (let i = 0; i < im.data.length; i += 4) { s = s * 16807 % 2147483647; const v = s % 100 < 50 ? 0 : 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = (s >> 8) % 26; }
+  n.putImageData(im, 0, 0); }
+const noisePat = cx.createPattern(noise, 'repeat');
+
+function frameAt(r, t) {
+  const F = r.frames, f = Math.min(F.length - 1, Math.max(0, t * 60)), i = Math.floor(f), k = f - i, a = F[i], b = F[Math.min(F.length - 1, i + 1)];
+  return a.v.map((v, j) => v.map((x, m) => x + (b.v[j][m] - x) * k));
+}
+
+function size() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR;
+  MW = mini.clientWidth; MH = mini.clientHeight; mini.width = MW * DPR; mini.height = MH * DPR;
+  draw();
+}
+
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+function drawVeh(c, id, kind, sp, st, ghost) {
+  const [x, y, th, , brake] = st, lf = sp.lf, lr = sp.lr, hw = sp.wid / 2;
+  c.save(); c.translate(x, y); c.rotate(th);
+  if (ghost) { c.globalAlpha = 0.5; c.setLineDash([0.35, 0.25]); c.lineWidth = 0.09; c.strokeStyle = '#fff'; roundRect(c, -lr, -hw, lf + lr, 2 * hw, 0.5); c.stroke(); c.restore(); return; }
+  c.fillStyle = 'rgba(0,0,0,.38)'; roundRect(c, -lr + 0.15, -hw + 0.25, lf + lr, 2 * hw, 0.5); c.fill();
+  if (kind === 'truck') {
+    c.fillStyle = '#e9ecef'; c.fillRect(-lr, -hw, lf + lr - 2.4, 2 * hw);
+    c.strokeStyle = '#c3c9d0'; c.lineWidth = 0.06; for (let i = -lr + 1; i < lf - 2.6; i += 1.2) { c.beginPath(); c.moveTo(i, -hw); c.lineTo(i, hw); c.stroke(); }
+    c.fillStyle = '#2d5fa8'; roundRect(c, lf - 2.2, -hw, 2.2, 2 * hw, 0.3); c.fill();
+    c.fillStyle = '#1b2a3c'; c.fillRect(lf - 0.7, -hw + 0.15, 0.35, 2 * hw - 0.3);
+  } else {
+    const col = COL[id] || '#ccc';
+    c.fillStyle = col; roundRect(c, -lr, -hw, lf + lr, 2 * hw, kind === 'gt3' ? 0.55 : 0.45); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.22)'; roundRect(c, -lr + 0.3, -hw + 0.12, lf + lr - 0.6, 0.35, 0.15); c.fill();
+    c.fillStyle = '#1b222b';
+    if (kind === 'gt3') {
+      roundRect(c, -0.55, -hw + 0.22, 1.9, 2 * hw - 0.44, 0.35); c.fill();
+      c.fillStyle = col; roundRect(c, -0.2, -hw + 0.33, 0.95, 2 * hw - 0.66, 0.25); c.fill();
+      c.fillStyle = '#111'; c.fillRect(-lr + 0.05, -hw + 0.05, 0.32, 2 * hw - 0.1);
+      c.fillStyle = '#333'; c.fillRect(-lr + 0.37, -0.55, 0.18, 0.12); c.fillRect(-lr + 0.37, 0.43, 0.18, 0.12);
+      c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.05; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-lr + 0.8 + i * 0.18, -0.4); c.lineTo(-lr + 0.8 + i * 0.18, 0.4); c.stroke(); }
+    } else {
+      roundRect(c, -1.35, -hw + 0.2, 2.75, 2 * hw - 0.4, 0.3); c.fill();
+      c.fillStyle = col; roundRect(c, -0.9, -hw + 0.3, 1.6, 2 * hw - 0.6, 0.2); c.fill();
+    }
+    c.fillStyle = '#fff6c8'; c.fillRect(lf - 0.22, -hw + 0.18, 0.16, 0.42); c.fillRect(lf - 0.22, hw - 0.6, 0.16, 0.42);
+  }
+  c.fillStyle = brake ? '#ff2a2a' : '#7a1616';
+  c.fillRect(-lr, -hw + 0.12, 0.12, 0.45); c.fillRect(-lr, hw - 0.57, 0.12, 0.45);
+  if (brake && !ghost) { c.fillStyle = 'rgba(255,40,40,.16)'; c.fillRect(-lr - 0.45, -hw + 0.05, 0.45, 2 * hw - 0.1); }
+  c.restore();
+}
+
+function drawDents(c, v, st, t) {
+  const [x, y, th] = st;
+  c.save(); c.translate(x, y); c.rotate(th);
+  for (const d of v.dents) if (d.t <= t) {
+    const r = 0.25 + 0.55 * d.s;
+    c.fillStyle = `rgba(25,25,28,${0.35 + 0.5 * d.s})`; c.beginPath();
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, rr = r * (0.6 + 0.4 * ((i * 37) % 7) / 7); c.lineTo(d.lx + Math.cos(a) * rr, d.ly + Math.sin(a) * rr * 0.6); }
+    c.fill();
+  }
+  c.restore();
+}
+
+function partPos(p, t) {
+  const d = t - p.t0, e = (1 - Math.exp(-p.kf * d)) / p.kf;
+  return [p.x + p.vx * e, p.y + p.vy * e];
+}
+
+function draw() {
+  if (!run || !W) return;
+  const ROAD = S.ROAD, st = frameAt(run, tNow), me = st[0];
+  const far = $('zoom').value === 'far';
+  const sc = far ? H / 44 : H / 19.5;
+  const camX = me[0] + (W / sc) * 0.1, camY = far ? 6.4 : 6.2;
+  const x0 = camX - W / 2 / sc, x1 = camX + W / 2 / sc;
+  const c = cx;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  c.fillStyle = '#5c7a45'; c.fillRect(0, 0, W, H);
+  c.setTransform(DPR * sc, 0, 0, DPR * sc, DPR * (W / 2 - camX * sc), DPR * (H / 2 - camY * sc));
+  // chaussée opposée (au-delà du mur), terre-plein
+  c.fillStyle = '#3b3e43'; c.fillRect(x0 - 5, -40, x1 - x0 + 10, 39.4);
+  c.fillStyle = '#34373c'; c.fillRect(x0 - 5, 0, x1 - x0 + 10, ROAD.bar);
+  // texture
+  c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.translate(-((camX * sc) % 192), 0); c.fillStyle = noisePat; c.globalAlpha = 0.9;
+  const ry0 = H / 2 + (0 - camY) * sc, ry1 = H / 2 + (ROAD.bar - camY) * sc; c.fillRect(0, ry0, W + 400, ry1 - ry0); c.restore();
+  // ombre du mur haut sur la chaussée
+  const gr = c.createLinearGradient(0, 0, 0, 1.1); gr.addColorStop(0, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = gr; c.fillRect(x0 - 5, 0, x1 - x0 + 10, 1.1);
+  // mur haut
+  c.fillStyle = '#c6cacf'; c.fillRect(x0 - 5, -0.6, x1 - x0 + 10, 0.6); c.fillStyle = '#e2e5e8'; c.fillRect(x0 - 5, -0.6, x1 - x0 + 10, 0.12);
+  // muret de droite : pied en trapèze + bloc
+  c.fillStyle = '#d7dadd'; c.fillRect(x0 - 5, ROAD.bar, x1 - x0 + 10, 0.2);
+  c.fillStyle = '#eceef0'; c.fillRect(x0 - 5, ROAD.bar + 0.2, x1 - x0 + 10, 0.24);
+  c.fillStyle = '#a9aeb4'; c.fillRect(x0 - 5, ROAD.bar + 0.44, x1 - x0 + 10, 0.2);
+  // marquage
+  c.fillStyle = '#f4f4f0';
+  c.fillRect(x0 - 5, ROAD.lines[0] - 0.15, x1 - x0 + 10, 0.3); c.fillRect(x0 - 5, ROAD.lines[3] - 0.15, x1 - x0 + 10, 0.3);
+  for (const ly of [ROAD.lines[1], ROAD.lines[2]]) for (let x = Math.floor(x0 / 18) * 18; x < x1 + 18; x += 18) c.fillRect(x, ly - 0.075, 6, 0.15);
+  // balises tous les 50 m + distances
+  for (let x = Math.floor(x0 / 50) * 50; x < x1 + 50; x += 50) {
+    c.fillStyle = '#111'; c.fillRect(x - 0.08, ROAD.bar + 0.24, 0.16, 0.2); c.fillStyle = '#fff'; c.fillRect(x - 0.08, ROAD.bar + 0.3, 0.16, 0.08);
+    c.fillStyle = '#ffffff'; c.fillRect(x - 0.06, -0.55, 0.12, 0.45);
+    if (x % 100 === 0) { c.save(); c.translate(x, ROAD.bar + (far ? 2.3 : 1.45)); c.scale(1 / sc, 1 / sc); c.fillStyle = '#fff'; c.font = '600 14px "Barlow Condensed",Arial'; c.textAlign = 'center'; c.fillText(x + ' m', 0, 0); c.restore(); }
+  }
+  // traces de pneus
+  c.lineCap = 'round'; c.lineWidth = 0.24;
+  for (const v of run.veh) for (const wh of v.skid) for (const sg of wh) {
+    if (sg.pts[0][2] > tNow) continue;
+    for (let i = 1; i < sg.pts.length; i++) {
+      const a = sg.pts[i - 1], b = sg.pts[i]; if (b[2] > tNow) break;
+      if (b[0] < x0 - 3 || a[0] > x1 + 3) continue;
+      c.strokeStyle = `rgba(12,12,12,${b[3] * 0.6})`; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    }
+  }
+  // débris
+  for (const p of run.parts) if (p.k === 'd' && p.t0 <= tNow) {
+    const [px, py] = partPos(p, tNow); if (px < x0 - 2 || px > x1 + 2) continue;
+    c.save(); c.translate(px, py); c.rotate(p.r + (tNow - p.t0) * 3 * Math.exp(-(tNow - p.t0))); c.fillStyle = COL[p.c] || '#999'; c.fillRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2); c.restore();
+  }
+  // fantôme
+  if (scen !== 'reel' && $('ghost').checked) { const g = frameAt(get('reel'), tNow)[0]; drawVeh(c, 'gt3', 'gt3', run.veh[0].sp, g, true); }
+  // véhicules
+  run.veh.forEach((v, i) => { const s = st[i]; if (s[0] < x0 - 20 || s[0] > x1 + 20) return; drawVeh(c, v.id, v.kind, v.sp, s, false); drawDents(c, v, s, tNow); });
+  // étincelles
+  c.lineWidth = 0.07;
+  for (const p of run.parts) if (p.k === 's' && p.t0 <= tNow && tNow - p.t0 < p.life) {
+    const [px, py] = partPos(p, tNow), a = 1 - (tNow - p.t0) / p.life;
+    c.strokeStyle = `rgba(255,${180 + 60 * a | 0},70,${a})`; c.beginPath(); c.moveTo(px, py); c.lineTo(px - p.vx * 0.012, py - p.vy * 0.012); c.stroke();
+  }
+  // chocs : onde + étiquette
+  for (const e of run.events) {
+    const d = tNow - e.t0; if (d < 0 || d > 1.8) continue;
+    if (d < 0.35) { c.strokeStyle = `rgba(229,38,43,${1 - d / 0.35})`; c.lineWidth = 0.18; c.beginPath(); c.arc(e.x, e.y, 0.6 + d * 9, 0, 7); c.stroke(); }
+    c.save(); c.translate(e.x, e.y); c.scale(1 / sc, 1 / sc);
+    const txt = `Choc à ${fmt(Math.round(spdOf(e)))} km/h`; c.font = '600 16px "Barlow Condensed",Arial'; const tw = c.measureText(txt).width;
+    const oy = e.y < 6 ? 34 : -34;
+    c.fillStyle = 'rgba(229,38,43,.95)'; roundRect(c, -tw / 2 - 8, oy - 12, tw + 16, 24, 4); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, oy + 1); c.restore();
+  }
+  hud(me);
+  drawMini(st);
+}
+
+function hud(me) {
+  $('spd').textContent = fmt(Math.round(me[3]));
+  const t = tNow, first = run.events.find(e => e.a === 'gt3' || e.b === 'gt3');
+  let ph = 'Freinage 300 → 250', hit = false;
+  if (t > 1.1) ph = 'Guidonnage';
+  if (t > S.T_DIV) ph = scen === 'reel' ? (t < 5.5 ? 'Volant tenu, ça se calme' : 'Stabilisée') : 'Perte de contrôle';
+  if (first && t >= first.t0) { ph = 'Choc'; hit = t - first.t0 < 1.2; if (!hit) ph = 'Glisse, sans contrôle'; }
+  if (scen !== 'reel' && me[3] < 0.5 && t > 4) ph = 'Arrêt';
+  if (scen === 'spin' && t > S.T_DIV && (!first || t < first.t0)) ph = 'Tête-à-queue';
+  const p = $('phase'); p.textContent = ph; p.classList.toggle('hit', hit);
+  const lane = me[1] < 0.5 ? 'contre le mur' : me[1] < 4.25 ? 'voie de gauche' : me[1] < 8 ? 'voie du milieu' : me[1] < 11.75 ? 'voie de droite' : 'contre le muret';
+  $('hudsub').textContent = 'GT3 · ' + lane;
+  $('tnow').textContent = fmt(tNow, 2) + ' s';
+  $('scrub').value = tNow;
+}
+
+function drawMini(st) {
+  const c = mx, x0 = -20, x1 = 720, k = MW / (x1 - x0), ky = (MH - 12) / 13.5, oy = 6 + 0.3 * ky;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = '#1f2226'; c.fillRect(0, 0, MW, MH);
+  c.fillStyle = '#34373c'; c.fillRect(0, oy, MW, S.ROAD.bar * ky);
+  c.fillStyle = '#c6cacf'; c.fillRect(0, oy - 2, MW, 2); c.fillRect(0, oy + S.ROAD.bar * ky, MW, 2);
+  c.fillStyle = 'rgba(255,255,255,.35)'; for (const ly of [S.ROAD.lines[1], S.ROAD.lines[2]]) for (let x = 0; x < MW; x += 8) c.fillRect(x, oy + ly * ky, 4, 1);
+  const far = $('zoom').value === 'far', sc = far ? H / 44 : H / 19.5, camX = st[0][0] + (W / sc) * 0.1, half = W / 2 / sc;
+  c.strokeStyle = '#ffb400'; c.lineWidth = 1.5; c.strokeRect((camX - half - x0) * k, oy - 3, 2 * half * k, S.ROAD.bar * ky + 6);
+  run.veh.forEach((v, i) => { const s = st[i]; c.fillStyle = COL[v.id]; const L = Math.max(4, (v.sp.lf + v.sp.lr) * k); c.save(); c.translate((s[0] - x0) * k, oy + s[1] * ky); c.rotate(Math.atan2(Math.sin(s[2]) * ky, Math.cos(s[2]) * k)); c.fillRect(-L / 2, -2.5, L, 5); c.restore(); });
+  for (const e of run.events) if (e.t0 <= tNow) { c.fillStyle = '#e5262b'; c.beginPath(); c.arc((e.x - x0) * k, oy + e.y * ky, 3, 0, 7); c.fill(); }
+}
+
+function info() {
+  const r = run, F = r.frames, last = F[F.length - 1].v[0];
+  const iDiv = Math.round(S.T_DIV * 60), atDiv = F[iDiv].v[0];
+  $('sTitle').textContent = SC[scen].title; $('sLead').textContent = SC[scen].lead;
+  let figs;
+  if (scen === 'reel') {
+    let dev = 0; for (const f of F) dev = Math.max(dev, Math.abs(f.v[0][1] - S.LANE[0]));
+    figs = [[fmt(Math.round(dev * 100)), 'cm', 'écart maximal de chaque côté'], ['69', 'm/s', 'parcourus à 250 km/h'], ['3,9', 'MJ', 'énergie de la voiture à 250 km/h'], ['246', 'm', 'chute équivalente : un immeuble de 80 étages']];
+  } else {
+    const mine = r.events.filter(e => e.a === 'gt3' || e.b === 'gt3');
+    const first = mine[0], dv = Math.max(0, ...mine.map(e => (e.a === 'gt3' ? e.dvA : e.dvB) || 0));
+    let stopI = F.findIndex((f, i) => i > iDiv && f.v[0][3] < 0.5); if (stopI < 0) stopI = F.length - 1;
+    const dist = Math.hypot(last[0] - atDiv[0], last[1] - atDiv[1]);
+    let rot = 0; for (let i = iDiv + 1; i < F.length; i++) rot += Math.abs(F[i].v[0][2] - F[i - 1].v[0][2]); const turns = rot / (2 * Math.PI);
+    const others = new Set(r.events.flatMap(e => [e.a, e.b]).filter(x => x !== 'gt3' && x !== 'mur' && x !== 'muret')).size;
+    figs = [
+      first ? [fmt(Math.round(spdOf(first))), 'km/h', first.b === 'mur' || first.b === 'muret' ? 'vitesse au premier choc' : 'vitesse d’impact entre les deux voitures', 1] : ['0', '', 'choc'],
+      [fmt(mine.length), '', mine.length > 1 ? 'chocs pour la GT3' : 'choc pour la GT3', 1],
+      [fmt(Math.round(dist)), 'm', 'glissés avant l’arrêt, en ' + fmt(F[stopI].t - S.T_DIV, 1) + ' s'],
+      [fmt(turns, 1), turns >= 2 ? 'tours' : 'tour', 'sur elle-même au total'],
+      [fmt(Math.round(dv)), 'km/h', 'plus forte variation de vitesse subie (Δv)', 1],
+      [fmt(others), others > 1 ? 'voitures' : 'voiture', 'entraînée(s) dans l’accident']
+    ];
+  }
+  $('figs').innerHTML = figs.map(f => `<div class="${f[3] ? 'r' : ''}"><b>${f[0]}<small>${f[1]}</small></b><span>${f[2]}</span></div>`).join('');
+  // chronologie
+  const ev = [[0, 'Freinage à 300 km/h : le poids passe sur l’avant.', 0], [1.1, 'Le guidonnage commence (≈ ' + fmt(Math.round(F[66].v[0][3])) + ' km/h).', 0]];
+  if (scen === 'reel') { ev.push([S.T_DIV, 'Plus forte oscillation. Le volant est tenu, sans contre-braquage brutal.', 0], [5.6, 'Oscillation éteinte, la voiture roule droit à 200 km/h.', 0]); }
+  else {
+    ev.push([S.T_DIV, scen === 'spin' ? 'L’arrière décroche : début du tête-à-queue (' + fmt(Math.round(atDiv[3])) + ' km/h).' : 'Le volant échappe : la voiture quitte sa trajectoire (' + fmt(Math.round(atDiv[3])) + ' km/h).', 0]);
+    for (const e of r.events) {
+      const ang = e.b === 'mur' || e.b === 'muret' ? `, angle ${fmt(Math.round(e.ang))}°` : '';
+      const what = e.b === 'mur' || e.b === 'muret' ? `${cap(NAME[e.a])} touche ${NAME[e.b]} à ${fmt(Math.round(e.rel))} km/h${ang}.` : `${cap(NAME[e.a])} et ${NAME[e.b]} se percutent à ${fmt(Math.round(spdOf(e)))} km/h l’une contre l’autre.`;
+      ev.push([e.t0, what, 1]);
+    }
+    const sI = F.findIndex((f, i) => i > iDiv && f.v[0][3] < 0.5);
+    if (sI > 0) {
+      const y = F[sI].v[0][1], th = F[sI].v[0][2], cs = Math.cos(th);
+      const lane = y < 1.4 ? 'contre le mur de gauche' : y < 4.25 ? 'dans la voie de gauche' : y < 8 ? 'au milieu de la voie du milieu' : y < 11 ? 'dans la voie de droite' : 'contre le muret de droite';
+      const dir = cs > 0.7 ? 'dans le bon sens' : cs < -0.7 ? 'à contresens' : 'en travers';
+      ev.push([F[sI].t, `La GT3 s’arrête ${lane}, ${dir}, ${fmt(Math.round(F[sI].v[0][0] - atDiv[0]))} m plus loin.`, 0]);
+    }
+  }
+  ev.sort((a, b) => a[0] - b[0]);
+  $('ev').innerHTML = ev.map(e => `<li data-t="${e[0]}" class="${e[2] ? 'hit' : ''}"><time>${fmt(e[0], 2)} s</time><span>${e[1]}</span></li>`).join('');
+  // repères sur la barre de temps
+  const tl = $('tl'); tl.querySelectorAll('.mk').forEach(m => m.remove());
+  const mk = (t, cls) => { const d = document.createElement('i'); d.className = 'mk ' + cls; d.style.left = (t / r.T * 100) + '%'; tl.appendChild(d); };
+  if (scen !== 'reel') mk(S.T_DIV, 'div');
+  r.events.forEach(e => mk(e.t0, ''));
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function spdOf(e) { return e.b === 'mur' || e.b === 'muret' ? e.rel : Math.max(e.rel, e.vnMax * 3.6); }
+
+function setScen(s, keepHash) {
+  scen = s; run = get(s);
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
+  $('scrub').max = run.T; $('ghostl').style.display = s === 'reel' ? 'none' : '';
+  tNow = 0; playing = !matchMedia('(prefers-reduced-motion: reduce)').matches; $('play').textContent = playing ? 'Pause' : 'Lecture';
+  if (!keepHash) try { history.replaceState(null, '', '#' + SC[s].hash); } catch (e) {}
+  info(); draw();
+}
+
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
+  if (playing && run) {
+    tNow += dt * parseFloat($('rate').value);
+    if (tNow >= run.T) { tNow = run.T; playing = false; $('play').textContent = 'Lecture'; }
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setScen(b.dataset.s)));
+$('play').addEventListener('click', () => { if (tNow >= run.T) tNow = 0; playing = !playing; $('play').textContent = playing ? 'Pause' : 'Lecture'; });
+$('again').addEventListener('click', () => { tNow = 0; playing = true; $('play').textContent = 'Pause'; draw(); });
+$('scrub').addEventListener('input', e => { tNow = parseFloat(e.target.value); playing = false; $('play').textContent = 'Lecture'; draw(); });
+$('zoom').addEventListener('change', draw); $('ghost').addEventListener('change', draw);
+$('ev').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; tNow = Math.max(0, parseFloat(li.dataset.t) - 0.4); playing = true; $('play').textContent = 'Pause'; $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest('select,input')) return;
+  if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { tNow = Math.min(run.T, Math.max(0, tNow + (e.key === 'ArrowRight' ? 0.05 : -0.05))); playing = false; $('play').textContent = 'Lecture'; draw(); }
+});
+const fromHash = () => { const h = location.hash.slice(1); return Object.keys(SC).find(k => SC[k].hash === h); };
+window.addEventListener('hashchange', () => { const s = fromHash(); if (s && s !== scen) setScen(s, true); });
+const ro = new ResizeObserver(size); ro.observe(cv);
+setScen(fromHash() || 'mur', true);
+if (document.fonts) document.fonts.ready.then(draw);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
