@@ -35,6 +35,9 @@ header p{margin:0 0 14px;max-width:70ch;color:#dce7f7}
 .hud div{font:500 16px/1.3 Barlow,Arial,sans-serif}
 .phase{position:absolute;right:max(4vw,16px);top:14px;background:#000a;color:#fff;border-radius:4px;padding:6px 10px;font:600 17px "Barlow Condensed",Arial,sans-serif;pointer-events:none}
 .phase.hit{background:var(--red)}
+.yaw{position:absolute;right:max(4vw,16px);top:58px;width:min(300px,42%);background:#000b;border-radius:6px;padding:6px 8px;color:#fff;pointer-events:none}
+.stage .yaw canvas{position:static;display:block;width:100%;height:64px;margin-bottom:4px}
+.yaw span{display:block;font:500 13px/1.2 Barlow,Arial,sans-serif;color:#d0d6de}
 .mini{height:56px;position:relative;background:#1f2226}
 .mini canvas{position:absolute;inset:0;width:100%;height:100%}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-top:12px;padding-bottom:12px;background:var(--panel);border-bottom:1px solid var(--rule)}
@@ -75,14 +78,14 @@ ul.hyp{margin:0;padding-left:18px}
 .warn{margin-top:12px}
 ul.hyp li{margin:3px 0}
 .note{font-size:14px;color:var(--mute);margin-top:18px;max-width:68ch}
-@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(260px,44vh,380px)}.phase{top:auto;bottom:10px}}
+@media(max-width:760px){.yaw{display:none}main{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(260px,44vh,380px)}.phase{top:auto;bottom:10px}}
 @media(prefers-reduced-motion:reduce){.tabs button{transition:none}}
 </style>
 </head>
 <body>
 <header class="band">
   <h1>Guidonnage à 300 km/h : et si le volant avait échappé ?</h1>
-  <p>Autobahn à 3 voies, GT3 992 dans la voie de gauche. Freinage de 300 à 250 km/h, le guidonnage démarre en arrivant à 250 et s'amplifie jusqu'au dépassement de la voiture et du camion à 400 m. Rejoué en temps réel : à 300 km/h, la route défile à 83 m par seconde.</p>
+  <p>Autobahn à 3 voies, GT3 992 dans la voie de gauche. Freinage de 300 à 250 km/h en une seconde. En arrivant à 250, l'arrière se met à bouger : la voiture pivote très vite autour de son centre, gauche, droite, environ deux fois par seconde, jusqu'au dépassement de la voiture et du camion à 400 m. Rejoué en temps réel : à 300 km/h, la route défile à 83 m par seconde.</p>
   <div class="tabs" role="group" aria-label="Scénario">
     <button id="t-reel" data-s="reel">Ce qui s'est passé</button>
     <button id="t-mur" data-s="mur">1 · Choc contre le mur de gauche</button>
@@ -95,6 +98,7 @@ ul.hyp li{margin:3px 0}
   <canvas id="cv" aria-label="Vue de dessus de l'autoroute et des véhicules"></canvas>
   <div class="hud"><b id="spd">300</b><span>km/h</span><span id="ms">· 83 m/s</span><div id="hudsub">GT3 · voie de gauche</div></div>
   <div class="phase" id="phase">Freinage</div>
+  <div class="yaw"><canvas id="yawc"></canvas><span>Rotation de la voiture, 3 dernières secondes</span></div>
 </div>
 <div class="mini"><canvas id="mini" aria-label="Plan d'ensemble des 700 premiers mètres"></canvas></div>
 
@@ -105,6 +109,7 @@ ul.hyp li{margin:3px 0}
   <label>Vitesse <select id="rate"><option value="1" selected>Temps réel</option><option value="0.5">Ralenti ×½</option><option value="0.25">Ralenti ×¼</option><option value="0.1">Ralenti ×1/10</option></select></label>
   <label>Vue <select id="zoom"><option value="far">Large</option><option value="near">Près</option></select></label>
   <label id="ghostl"><input type="checkbox" id="ghost" checked> Fantôme du vrai trajet</label>
+  <label><input type="checkbox" id="exa" checked> Rotation exagérée ×5</label>
   <div class="tl" id="tl"><input type="range" id="scrub" min="0" max="10" step="0.01" value="0" aria-label="Temps"></div>
   <span class="tnow" id="tnow">0,00 s</span>
 </div>
@@ -155,14 +160,14 @@ ul.hyp li{margin:3px 0}
     </div>
     <p>Le mur de gauche ne cède pas : sous un angle faible, il renvoie la voiture vers les voies au lieu de l'arrêter. À droite, le pied en trapèze du muret fait monter la roue et redresse la voiture. Sous un angle plus fort, il peut servir de tremplin et provoquer un tonneau, ce que cette vue en 2D ne montre pas.</p>
     <h3>Pourquoi ça guidonne</h3>
-    <p>Au freinage, le poids bascule vers l'avant et l'arrière s'allège : ses pneus tiennent moins bien latéralement, alors que la voiture en a le plus besoin. À 250 km/h, on parcourt 69 m par seconde, donc la moindre correction du volant déplace la voiture de plusieurs dizaines de centimètres en un instant. Si une correction arrive en retard, elle amplifie l'oscillation suivante au lieu de la calmer. Tenir le volant fermement et droit, sans corriger trop fort, laisse l'oscillation s'éteindre.</p>
+    <p>Au gros freinage, le poids bascule vers l'avant et l'arrière s'allège : ses pneus tiennent moins bien sur le côté. L'arrière se met alors à osciller : la voiture pivote autour de son centre, sans vraiment changer de trajectoire. C'est rapide, environ deux allers-retours par seconde, et ça paraît énorme de l'intérieur, alors que le nez ne balaie que d'une dizaine de centimètres. À 250 km/h, les pneus ne permettent pas plus d'environ 2° de rotation à ce rythme. Au-delà, l'arrière décroche et l'oscillation part d'un coup. Tenir le volant droit, sans lutter contre chaque mouvement, et laisser la vitesse baisser doucement, c'est ce qui permet à l'oscillation de s'éteindre.</p>
     <h3>Hypothèses de la simulation</h3>
     <ul class="hyp">
       <li>GT3 992 : 1 600 kg avec deux personnes, environ 61 % du poids sur l'arrière, pneus sport sur route sèche.</li>
-      <li>Freinage d'environ 0,5 g de 300 à 250 km/h. Le guidonnage commence à 250 et la voiture reste à 250 jusqu'au moment critique. Freinage d'urgence une fois le contrôle perdu.</li>
+      <li>Freinage de 300 à 250 km/h en une seconde (environ 1,2 g, possible grâce à l'appui aérodynamique de la GT3). La voiture reste ensuite à 250. Freinage d'urgence une fois le contrôle perdu.</li>
+      <li>Guidonnage : l'arrière bouge environ 2,2 fois par seconde. À 250 km/h, les pneus limitent la rotation à environ ±2° : au-delà, ils décrochent et l'oscillation part. La simulation tient à ±2° ; avec 20 % de plus, elle diverge et la voiture part dans le mur.</li>
       <li>Voiture à côté de vous au départ : 140 km/h. Voiture à 200 m : 130 km/h. Voiture à 400 m : environ 120 km/h, avec le camion (92 km/h) à sa hauteur au moment où vous les dépassez. Ces vitesses sont supposées.</li>
-      <li>L'amplitude du vrai guidonnage est réglée pour passer à environ 30 cm du mur et 45 cm de la voiture, comme ce que vous avez décrit.</li>
-      <li>Les autres conducteurs freinent à fond 0,9 s après avoir vu le danger.</li>
+            <li>Les autres conducteurs freinent à fond 0,9 s après avoir vu le danger.</li>
       <li>Voies de 3,75 m, pas de bande d'arrêt d'urgence.</li>
     </ul>
     <p class="note">Modèle 2D simplifié : pas de tonneau, pas de déformation réelle de la carrosserie, et rien sur les blessures. Il donne des ordres de grandeur, pas la reconstitution exacte de ce qui se serait passé. Une petite différence au départ (angle, position de la voiture voisine) change beaucoup la suite.</p>
@@ -177,15 +182,15 @@ const $ = id => document.getElementById(id);
 const COL = { gt3: '#ff6a1a', voisine: '#d4d9df', auto0: '#eef0f3', auto1: '#5d6775', camion: '#f2f4f6', glass: '#cfe6f5' };
 const NAME = { gt3: 'votre GT3', voisine: 'la voiture à 400 m', auto0: 'la voiture d’à côté', auto1: 'la voiture à 200 m', camion: 'le camion', mur: 'le mur de gauche', muret: 'le muret de droite' };
 const SC = {
-  reel: { hash: 'reel', title: "Ce qui s'est passé : ça passe, de justesse", lead: "Freinage à 300 km/h : le poids passe sur l'avant. En arrivant à 250, la voiture commence à guidonner, et chaque oscillation est plus grande que la précédente. La plus forte arrive pile en dépassant la voiture à 400 m et le camion : d'abord vers le mur, puis vers la voiture. Le volant est tenu, sans coup de volant brutal, et l'oscillation finit par s'éteindre." },
-  mur: { hash: 'mur', title: "Scénario 1 : la GT3 part dans le mur de gauche", lead: "À 250 km/h, au moment de l'écart vers la gauche, le volant échappe d'un coup. Le béton est à 1,5 m : la GT3 le prend en biais, à environ 235 km/h. Le mur ne cède pas, il la renvoie et elle part en glissade sur les voies." },
-  spin: { hash: 'tete-a-queue', title: "Scénario 2 : le tête-à-queue", lead: "À 250 km/h, en revenant de l'écart vers la gauche, l'arrière (allégé et chargé latéralement) décroche. Une 911 a son moteur à l'arrière : une fois lancé, l'arrière continue de tourner comme un pendule. La voiture tourne sur elle-même à côté de la voiture et du camion, sans aucune direction possible." },
-  voiture: { hash: 'voiture', title: "Scénario 3 : la GT3 percute la voiture à droite", lead: "L'écart vers la droite arrive pile quand la voiture à 400 m est à votre hauteur, avec le camion juste à côté d'elle. À 250 km/h, le volant part d'un coup vers la droite : au lieu de passer à 45 cm, la GT3 la percute, avec environ 130 km/h d'écart de vitesse, et la pousse vers le camion." }
+  reel: { hash: 'reel', title: "Ce qui s'est passé : la voiture pivote sur elle-même, et tient", lead: "Freinage très fort, de 300 à 250 km/h en une seconde : le poids passe sur l'avant et l'arrière s'allège. En arrivant à 250, l'arrière se met à bouger. La voiture ne se déplace presque pas sur le côté : elle pivote autour de son centre, comme sur un axe planté du ciel au sol, le nez et l'arrière balayant à gauche et à droite environ deux fois par seconde. Le volant est tenu, l'oscillation reste juste sous la limite, puis s'éteint." },
+  mur: { hash: 'mur', title: "Scénario 1 : la GT3 part dans le mur de gauche", lead: "À 250 km/h, en dépassant, l'oscillation dépasse la limite des pneus et le volant part à gauche. L'arrière décroche, la voiture se met en travers et tape le mur avec l'arrière, puis frotte le béton en glissant. Le mur est à 1,5 m : elle le prend presque parallèlement, ce qui explique qu'on puisse y survivre." },
+  spin: { hash: 'tete-a-queue', title: "Scénario 2 : le tête-à-queue", lead: "À 250 km/h, l'oscillation dépasse la limite et l'arrière, allégé par le freinage, décroche. Une 911 a son moteur à l'arrière : une fois lancé, l'arrière continue de tourner comme un pendule. La voiture tourne sur elle-même à côté de la voiture et du camion, sans aucune direction possible." },
+  voiture: { hash: 'voiture', title: "Scénario 3 : la GT3 percute la voiture à droite", lead: "L'oscillation part vers la droite pile quand la voiture à 400 m est à votre hauteur, avec le camion juste à côté d'elle. La GT3, en travers, la percute avec environ 130 km/h d'écart de vitesse et la pousse vers le camion." }
 };
 const fmt = (x, d = 0) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const runs = {};
-const VR = { voiture: { seed: 26, dDiv: -0.397, cOff: -1.76, tOff: 14.53, snapK: 0.75 } };
-const MC = { mur: { n: 40, mean: 99.9, min: 99.9, under90: 0 }, spin: { n: 40, mean: 99.3, min: 95.3, under90: 0 }, voiture: { n: 40, mean: 96.1, min: 83.4, under90: 6 } };
+const VR = {};
+const MC = { mur: { n: 40, mean: 100, min: 100, under90: 0 }, spin: { n: 40, mean: 99.3, min: 94.1, under90: 0 }, voiture: { n: 40, mean: 95.4, min: 48.3, under90: 3 } };
 const get = s => runs[s] || (runs[s] = S.run(s, false, VR[s]));
 
 let scen = 'mur', run = null, tNow = 0, playing = true, last = 0;
@@ -317,7 +322,8 @@ function draw() {
   // fantôme
   if (scen !== 'reel' && $('ghost').checked) { const g = frameAt(get('reel'), tNow)[0]; drawVeh(c, 'gt3', 'gt3', run.veh[0].sp, g, true); }
   // véhicules
-  run.veh.forEach((v, i) => { const s = st[i]; if (s[0] < x0 - 20 || s[0] > x1 + 20) return; drawVeh(c, v.id, v.kind, v.sp, s, false); drawDents(c, v, s, tNow); });
+  const exa = $('exa').checked && (scen === 'reel' || tNow < run.tDiv);
+  run.veh.forEach((v, i) => { let s = st[i]; if (s[0] < x0 - 20 || s[0] > x1 + 20) return; if (i === 0 && exa) { s = s.slice(); s[2] *= 5; s[1] = S.LANE[0] + (s[1] - S.LANE[0]) * 3; } drawVeh(c, v.id, v.kind, v.sp, s, false); drawDents(c, v, s, tNow); });
   // étincelles
   c.lineWidth = 0.07;
   for (const p of run.parts) if (p.k === 's' && p.t0 <= tNow && tNow - p.t0 < p.life) {
@@ -343,17 +349,29 @@ function draw() {
   }
   hud(me);
   drawMini(st);
+  drawYaw();
 }
 
-function nearList() { return run.near.filter(n => n.gap > 0 && n.t < (run.scen === 'reel' ? 99 : run.tDiv)); }
+function drawYaw() {
+  const cv2 = $('yawc'), w = cv2.clientWidth, h = cv2.clientHeight; if (!w) return;
+  cv2.width = w * DPR; cv2.height = h * DPR; const c = cv2.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const lim = 3, F = run.frames, i1 = Math.min(F.length - 1, Math.round(tNow * 60)), i0 = Math.max(0, i1 - 180);
+  c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+  c.fillStyle = '#d0d6de'; c.font = '13px Barlow,Arial'; c.fillText('+3°', 2, 12); c.fillText('−3°', 2, h - 3);
+  c.strokeStyle = '#ff8a3d'; c.lineWidth = 2; c.beginPath();
+  for (let i = i0; i <= i1; i++) { const d = F[i].v[0][2] * 57.3, x = w - (i1 - i) / 180 * w, y = h / 2 + Math.max(-1, Math.min(1, d / lim)) * (h / 2 - 2); i === i0 ? c.moveTo(x, y) : c.lineTo(x, y); }
+  c.stroke();
+  const d = F[i1].v[0][2] * 57.3; c.fillStyle = '#fff'; c.font = '600 15px "Barlow Condensed",Arial'; c.textAlign = 'right'; c.fillText((d >= 0 ? '+' : '') + fmt(d, 1) + '°', w - 2, 13); c.textAlign = 'left';
+}
+function nearList() { return run.near.filter(n => n.gap > 0 && n.gap < 1 && n.t < (run.scen === 'reel' ? 99 : run.tDiv)); }
 function hud(me) {
   $('spd').textContent = fmt(Math.round(me[3])); $('ms').textContent = '· ' + fmt(Math.round(me[3] / 3.6)) + ' m/s';
   const t = tNow, first = run.events.find(e => e.a === 'gt3' || e.b === 'gt3');
   const TC = S.T_C, td = run.tDiv;
   let ph = 'Freinage 300 → 250', hit = false;
-  if (t > run.at250) ph = 'Arrivée à 250 : ça guidonne';
-  if (t > run.at250 + 2) ph = 'Le guidonnage s’amplifie';
-  if (t > TC - 2.3) ph = 'Gros écart en dépassant';
+  if (t > run.at250) ph = 'Arrivée à 250 : l’arrière bouge';
+  if (t > run.at250 + 2) ph = 'Guidonnage : ça pivote de plus en plus';
+  if (t > TC - 2.3) ph = 'Au plus fort, en dépassant';
   if (scen === 'reel' && t > TC + 1.4) ph = t < TC + 3.2 ? 'Volant tenu, ça se calme' : 'Rattrapée, on ralentit';
   if (scen !== 'reel' && t > td) ph = 'Perte de contrôle';
   if (first && t >= first.t0) { ph = 'Choc'; hit = t - first.t0 < 1.2; if (!hit) ph = 'Glisse, sans contrôle'; }
@@ -384,11 +402,11 @@ function info() {
   $('sTitle').textContent = SC[scen].title; $('sLead').textContent = SC[scen].lead;
   let figs;
   if (scen === 'reel') {
-    const nw = r.near.find(n => n.k === 'mur'), nc = r.near.find(n => n.k === 'voisine');
-    const i1 = Math.round((S.T_C - 2.4) * 60), i2 = Math.round((S.T_C + 1.4) * 60);
-    figs = [[nw ? fmt(Math.round(nw.gap * 100)) : '—', 'cm', 'entre la GT3 et le mur', 1], [nc ? fmt(Math.round(nc.gap * 100)) : '—', 'cm', 'entre la GT3 et la voiture dépassée', 1],
-      [fmt(Math.round(F[i2].v[0][0] - F[i1].v[0][0])), 'm', 'parcourus pendant le gros écart, en ' + fmt((i2 - i1) / 60, 1) + ' s'],
-      ['83', 'm/s', 'à 300 km/h (69 m/s à 250)'], ['3,9', 'MJ', 'énergie de la voiture à 250 km/h'], ['246', 'm', 'chute équivalente : un immeuble de 80 étages']];
+    let yaw = 0, nose = 0, side = 0, cnt = 0, prev = 0;
+    for (const f of F) { const g = f.v[0], d = g[2]; yaw = Math.max(yaw, Math.abs(d)); side = Math.max(side, Math.abs(g[1] - S.LANE[0])); nose = Math.max(nose, Math.abs(g[1] - S.LANE[0] + 2.45 * Math.sin(d))); if (f.t > r.at250 && Math.sign(d) !== Math.sign(prev) && Math.abs(d) > 0.002) cnt++; prev = d; }
+    const dur = F.filter(f => f.t > r.at250 && Math.abs(f.v[0][2]) > 0.004).length / 60;
+    figs = [['±' + fmt(yaw * 57.3, 1), '°', 'rotation maximale de la voiture', 1], ['±' + fmt(Math.round(nose * 100)), 'cm', 'balayage du nez de chaque côté', 1], ['±' + fmt(Math.round(side * 100)), 'cm', 'déplacement du centre de la voiture'],
+      [fmt(Math.round(cnt / 2)), '', 'allers-retours gauche-droite, en ' + fmt(dur, 0) + ' s'], ['1', 's', 'pour freiner de 300 à 250 km/h'], ['69', 'm/s', 'à 250 km/h, chaque aller-retour = 31 m']];
   } else {
     const mine = r.events.filter(e => e.a === 'gt3' || e.b === 'gt3');
     const first = mine[0], dv = Math.max(0, ...mine.map(e => (e.a === 'gt3' ? e.dvA : e.dvB) || 0));
@@ -409,9 +427,9 @@ function info() {
   $('figs').innerHTML = figs.map(f => `<div class="${f[3] ? 'r' : ''}"><b>${f[0]}<small>${f[1]}</small></b><span>${f[2]}</span></div>`).join('');
   // chronologie
   const TC = S.T_C;
-  const ev = [[0, '300 km/h dans la voie de gauche, on dépasse la voiture d’à côté. Freinage : le poids passe sur l’avant.', 0], [r.at250, 'Arrivée à 250 km/h : début du guidonnage.', 0]];
+  const ev = [[0, '300 km/h dans la voie de gauche, on dépasse la voiture d’à côté. Gros freinage : le poids passe sur l’avant.', 0], [r.at250, 'Arrivée à 250 km/h en une seconde : l’arrière commence à bouger, la voiture pivote gauche-droite environ deux fois par seconde.', 0], [TC - 2.5, 'Le guidonnage s’amplifie à l’approche de la voiture et du camion.', 0], [TC - 0.4, 'Au plus fort, pile en dépassant la voiture et le camion : la voiture est à la limite de l’adhérence.', 2]];
   for (const n of nearList()) ev.push([n.t, n.k === 'mur' ? `Écart vers la gauche : la GT3 passe à ${fmt(Math.round(n.gap * 100))} cm du mur (${fmt(Math.round(F[Math.round(n.t * 60)].v[0][3]))} km/h).` : n.k === 'voisine' ? `Écart vers la droite en dépassant la voiture et le camion : ${fmt(Math.round(n.gap * 100))} cm.` : `On dépasse ${NAME[n.k]}, à ${fmt(Math.round(n.gap * 100))} cm.`, n.gap < 0.8 ? 2 : 0]);
-  if (scen === 'reel') ev.push([TC + 1.4, 'Le volant est tenu, sans coup de volant brutal : l’oscillation s’éteint.', 0], [TC + 3.2, 'La voiture roule droit, on ralentit vers 200 km/h.', 0]);
+  if (scen === 'reel') ev.push([TC + 1.4, 'Le volant est tenu droit, sans le combattre : l’oscillation s’éteint.', 0], [TC + 3.2, 'La voiture roule droit, on ralentit vers 200 km/h.', 0]);
   else {
     ev.push([tD, scen === 'spin' ? 'L’arrière décroche : début du tête-à-queue (' + fmt(Math.round(atDiv[3])) + ' km/h).' : 'Le volant échappe : la voiture quitte sa trajectoire (' + fmt(Math.round(atDiv[3])) + ' km/h).', 0]);
     for (const e of r.events) {
@@ -437,6 +455,7 @@ function info() {
   r.events.forEach(e => mk(e.t0, ''));
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const pct = v => v >= 99.95 ? '> 99,9' : fmt(v, 1);
 const RISK = { mur: ['Le choc contre le flanc du camion : la GT3 est basse et peut s’encastrer sous la remorque. C’est ce type de choc qui tue le plus, et le modèle ne le voit pas.', 'Le sur-accident : la voiture s’arrête en travers des voies et la circulation arrive derrière à 130 km/h ou plus.'],
   spin: ['Les chocs de côté, portière contre portière : il y a peu de place entre l’occupant et l’autre voiture, la carrosserie rentre dans l’habitacle.', 'Le tonneau : si une roue accroche un débris ou le pied du muret pendant la glissade, la voiture peut se retourner.', 'Le sur-accident avec la circulation qui arrive derrière.'],
   voiture: ['L’autre voiture est poussée contre le camion : risque d’encastrement pour elle.', 'La GT3 est relancée en travers vers le mur, puis s’arrête sur les voies : sur-accident possible.'] };
@@ -454,7 +473,7 @@ function survival() {
   $('survRows').innerHTML = rows.map(r => `<tr><td>${who(r.id)}</td><td class="n">${fmt(r.n)}</td><td class="n">${fmt(Math.round(r.dv))} km/h</td><td class="n"><b>${r.surv > 99.9 ? '> 99,9' : fmt(r.surv, 1)} %</b></td></tr>`).join('');
   $('survRisk').innerHTML = RISK[scen].map(x => `<li>${x}</li>`).join('');
   const m = MC[scen];
-  $('mc').innerHTML = `<b>Sur ${m.n} variantes</b> du même scénario (instant exact, force du coup de volant, position de la voiture et du camion) : survie moyenne <b>${fmt(m.mean, 1)} %</b>, pire cas <b>${fmt(m.min, 1)} %</b>${m.under90 ? `, et ${m.under90} variantes sous 90 %` : ''}.`;
+  $('mc').innerHTML = `<b>Sur ${m.n} variantes</b> du même scénario (instant exact, force du coup de volant, position de la voiture et du camion) : survie moyenne <b>${pct(m.mean)} %</b>, pire cas <b>${pct(m.min)} %</b>${m.under90 ? `, et ${m.under90} variantes sous 90 %` : ''}.`;
   const sv = dv => Math.max(0, 1 - (dv / 114) ** 4) * 100;
   const angs = [['Mur en biais, 5° (ce qui arrive depuis la voie de gauche)', 250 * Math.sin(5 * Math.PI / 180) * 1.15], ['Mur en biais, 10°', 250 * Math.sin(10 * Math.PI / 180) * 1.15], ['Mur à 20°', 250 * Math.sin(20 * Math.PI / 180) * 1.15], ['Mur à 30°', 250 * Math.sin(30 * Math.PI / 180) * 1.15], ['Mur de face', 250 * 1.15], ['Arrière d’une voiture à 120 km/h', 130 * 0.51 * 1.2], ['Arrière du camion à 92 km/h', 158 * 0.96 * 1.2]];
   $('angRows').innerHTML = angs.map(r => { const v = sv(r[1]); return `<tr><td>${r[0]}</td><td class="n">${fmt(Math.round(r[1]))} km/h</td><td class="n"><b>${v < 0.5 ? '≈ 0' : fmt(v, v > 99 ? 1 : 0)} %</b></td></tr>`; }).join('');
@@ -484,7 +503,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click
 $('play').addEventListener('click', () => { if (tNow >= run.T) tNow = 0; playing = !playing; $('play').textContent = playing ? 'Pause' : 'Lecture'; });
 $('again').addEventListener('click', () => { tNow = 0; playing = true; $('play').textContent = 'Pause'; draw(); });
 $('scrub').addEventListener('input', e => { tNow = parseFloat(e.target.value); playing = false; $('play').textContent = 'Lecture'; draw(); });
-$('zoom').addEventListener('change', draw);
+$('zoom').addEventListener('change', draw); $('exa').addEventListener('change', draw);
 $('crit').addEventListener('click', () => { tNow = S.T_C - 3; playing = true; $('play').textContent = 'Pause'; draw(); }); $('ghost').addEventListener('change', draw);
 $('ev').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; tNow = Math.max(0, parseFloat(li.dataset.t) - 0.4); playing = true; $('play').textContent = 'Pause'; $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 document.addEventListener('keydown', e => {

@@ -7,12 +7,12 @@
   const LANE = [2.375, 6.125, 9.875];
   const KMH = 3.6;
   const T_C = 10.0;   // instant où l'on passe à la hauteur de la voiture à 400 m (et du camion)
-  const DIV = { reel: T_C - 1.4, mur: T_C - 1.4, spin: T_C - 1.05, voiture: T_C - 0.55 };
+  const DIV = { reel: T_C - 1.4, mur: T_C - 1.4, spin: T_C - 1.05, voiture: T_C - 0.9 };
   const T_DIV = DIV.mur;
   let XC = null;
 
   const SPEC = {
-    gt3: { m: 1600, I: 2300, a: 1.50, b: 0.96, h: 0.45, lf: 2.45, lr: 2.12, wid: 1.85, Cf: 95000, Cr: 160000, CdA: 0.80, mu: 1.1, tw: 0.8 },
+    gt3: { m: 1600, I: 2300, a: 1.50, b: 0.96, h: 0.45, lf: 2.45, lr: 2.12, wid: 1.85, Cf: 95000, Cr: 160000, CdA: 0.80, ClA: 0.6, mu: 1.2, tw: 0.8 },
     car: { m: 1650, I: 2700, a: 1.35, b: 1.50, h: 0.55, lf: 2.30, lr: 2.40, wid: 1.85, Cf: 90000, Cr: 95000, CdA: 0.65, mu: 1.0, tw: 0.8 },
     truck: { m: 36000, I: 820000, a: 7.5, b: 5.5, h: 1.6, lf: 8.6, lr: 7.9, wid: 2.55, Cf: 600000, Cr: 1200000, CdA: 6.0, mu: 0.8, tw: 1.0 }
   };
@@ -31,6 +31,14 @@
   /* trajectoire voulue de la GT3 (guidonnage puis scénario) */
   const SNAP = { mur: 0.035, voiture: 0.035 };
   let MUR_Y = -6, MUR_T = 0.7, VOI_Y = LANE[1] + 2.5, VOI_T = 0.65;
+  // guidonnage : l'arrière « bouge » vite (≈ 2,2 fois par seconde), la voiture pivote autour de son centre
+  const SH = { f: 2.2, peak: 0.05 };
+  function shimmyAmp(t, t250, scen) {
+    if (t250 == null || t < t250) return 0;
+    let a = SH.peak * (0.35 + 0.65 * smooth((t - t250) / (T_C - 0.4 - t250)));
+    if (scen === 'reel') a *= 1 - smooth((t - T_C - 0.6) / 2.6);
+    return a;
+  }
   function pulse(t, c, w) { const d = (t - c) / w; return Math.abs(d) < 1 ? 0.5 * (1 + Math.cos(Math.PI * d)) : 0; }
   // 1er guidonnage à 300 km/h, puis gros guidonnage à 250 en dépassant la voiture et le camion
   // le guidonnage démarre en arrivant à 250 km/h et s'amplifie jusqu'au dépassement de la voiture et du camion
@@ -41,7 +49,7 @@
     return y;
   }
   function pathY(t, scen) {
-    const yw = wobbleY(t);
+    const yw = LANE[0];
     if (scen === 'mur') return yw + (MUR_Y - yw) * smooth((t - DIV.mur) / MUR_T);
     if (scen === 'voiture') return yw + (VOI_Y - yw) * smooth((t - DIV.voiture) / VOI_T);
     return yw;
@@ -64,8 +72,9 @@
     const u = Math.max(v.vx * c + v.vy * s, 5);
     const thd = Math.atan2(ydd + 1.6 * (yd - v.y), u);
     const G = u / L, rd = 4.5 * wrap(thd - v.th);
-    const cmd = clamp((rd + 1.5 * (rd - v.w)) / G, -0.12, 0.12);
-    v.delta += (cmd - v.delta) * Math.min(1, dt / 0.11);
+    const cmd = clamp((rd + 1.5 * (rd - (v.wf ?? v.w))) / G, -0.12, 0.12);
+    v.dCtl = (v.dCtl || 0) + (cmd - (v.dCtl || 0)) * Math.min(1, dt / 0.11);
+    v.delta = v.dCtl;
   }
 
   function forces(v, t, dt) {
@@ -74,6 +83,8 @@
     let Fzf = sp.m * g0 * sp.b / L - sp.m * v.ax * sp.h / L;
     let Fzr = sp.m * g0 * sp.a / L + sp.m * v.ax * sp.h / L;
     const Fz0f = sp.m * g0 * sp.b / L, Fz0r = sp.m * g0 * sp.a / L;
+    const df = 0.5 * RHO * (sp.ClA || 0) * (v.vx * v.vx + v.vy * v.vy);
+    Fzf += 0.4 * df; Fzr += 0.6 * df;
     Fzf = Math.max(Fzf, 0.1 * Fz0f); Fzr = Math.max(Fzr, 0.1 * Fz0r);
     const d = v.delta, cd = Math.cos(d), sd = Math.sin(d);
     const vf = lat + sp.a * v.w, vr = lat - sp.b * v.w;
@@ -86,7 +97,7 @@
     let Fxr = -sg(u) * Math.min(Fb * 0.38, muR * Fzr * 0.95) + drive;
     const lim = (mu, Fz, Fx) => Math.sqrt(Math.max((mu * Fz) ** 2 - (0.75 * Fx) ** 2, 0));
     const Fyfm = lim(muF, Fzf, Fxf), Fyrm = lim(muR, Fzr, Fxr);
-    const af = Math.atan2(vfw, Math.max(Math.abs(ufw), 1)), ar = Math.atan2(vr, Math.max(Math.abs(u), 1));
+    const af = Math.atan2(vfw, Math.max(Math.abs(ufw), 1)), ar = Math.atan2(vr, Math.max(Math.abs(u), 1)) - (v.dr || 0);
     const Cf = sp.Cf * Fzf / Fz0f, Cr = sp.Cr * Fzr / Fz0r;
     const Fyf = Fyfm > 1 ? -Fyfm * Math.tanh(Cf * af / Fyfm) : 0;
     const Fyr = Fyrm > 1 ? -Fyrm * Math.tanh(Cr * ar / Fyrm) : 0;
@@ -171,8 +182,12 @@
       ep.last = t;
       if (r) {
         ep.vnMax = Math.max(ep.vnMax, r.vn);
-        ep.jax = (ep.jax || 0) + r.Jx; ep.jay = (ep.jay || 0) + r.Jy;
-        ep.dvA = Math.hypot(ep.jax, ep.jay) / A.sp.m * KMH; if (B) ep.dvB = Math.hypot(ep.jax, ep.jay) / B.sp.m * KMH;
+        // Δv = plus forte variation de vitesse sur 0,15 s (durée d'un choc), pas le frottement qui suit
+        (ep.js = ep.js || []).push([t, r.Jx, r.Jy]);
+        while (ep.js[0][0] < t - 0.15) { const q = ep.js.shift(); ep.wx -= q[1]; ep.wy -= q[2]; }
+        ep.wx = (ep.wx || 0) + r.Jx; ep.wy = (ep.wy || 0) + r.Jy;
+        const jm = Math.hypot(ep.wx, ep.wy);
+        ep.dvA = Math.max(ep.dvA || 0, jm / A.sp.m * KMH); if (B) ep.dvB = Math.max(ep.dvB || 0, jm / B.sp.m * KMH);
         for (const v of [A, B]) if (v) { const d = v.dents[v.dents.length - 1]; d.s = Math.min(1, d.s + r.j / 9000); }
         // débris et étincelles
         const nDeb = parts.length > 2200 ? 0 : Math.min(14, Math.floor(r.j / 1800));
@@ -191,13 +206,17 @@
       for (const v of V) {
         if (v.ctl === 'path') {
           const yd = pathY(t, scen), ydd = (pathY(t + 0.01, scen) - pathY(t - 0.01, scen)) / 0.02;
+          // le conducteur ne corrige que le lent (le rapide passe sous ses mains) : filtrage du lacet
+          v.wf = (v.wf || 0) + (v.w - (v.wf || 0)) * Math.min(1, DT / 0.4);
           steer(v, t, yd, ydd, DT);
+          v.dr = shimmyAmp(t, v.at250, scen) * Math.sin(2 * Math.PI * SH.f * (t - (v.at250 || 0)));
+          v.delta = v.dCtl;
           const kmh = speed(v) * KMH;
           // freinage de 300 à 250, puis pied levé (ni frein ni accélérateur) pendant le guidonnage
           if (!v.at250 && kmh <= 250) v.at250 = t;
           // freinage de 300 à 250, puis la voiture reste vers 250 pendant le guidonnage
           v.drive = 0; v.brake = 0;
-          if (!v.at250) v.brake = t < 0.2 ? 0 : 4.6;
+          if (!v.at250) v.brake = t < 0.2 ? 0 : 12;
           else v.drive = (250 / KMH - speed(v)) * 4000 + 0.5 * RHO * v.sp.CdA * speed(v) ** 2;
           if (scen === 'reel' && t > T_C + 2.4) { v.drive = 0; v.brake = kmh > 180 ? 2.2 : 0; }
           if (scen !== 'reel' && t >= tDiv) v.brake = 6;
@@ -206,13 +225,16 @@
         } else if (v.ctl === 'snap') {
           // le volant échappe : coup de volant brutal, la voiture part en travers
           const k = t - v.t0;
-          v.delta = v.d0 + (v.snapD - v.d0) * smooth(k / 0.22);
+          v.dr = SH.peak * (1 + 1.5 * smooth(k / 0.4)) * Math.sin(2 * Math.PI * SH.f * (t - (v.at250 || 0)));
+          v.delta = v.d0 + (v.snapD - v.d0) * smooth(k / 0.3);
+          if (k > 1.0) v.dr = 0;
           v.brake = 6; v.drive = 0;
           if (k > 1.2) v.ctl = 'none';
         } else if (v.ctl === 'spin') {
           const k = t - v.t0;
           v.muR = k < 1.1 ? 1 - 0.5 * smooth(k / 0.25) : 0.5 + 0.5 * smooth((k - 1.1) / 0.4);
-          const sk = vr.spinK || 1, dc = sk * (k < 0.3 ? 0.022 * Math.sin(Math.PI * k / 0.3) : (k < 0.65 ? -0.03 : 0));
+          const sk = vr.spinK || 1, dc = sk * (k < 0.3 ? 0.022 * Math.sin(Math.PI * k / 0.3) : (k < 0.65 ? -0.03 : 0)) ;
+          v.dr = k < 0.8 ? SH.peak * 2 * Math.sin(2 * Math.PI * SH.f * (t - (v.at250 || 0))) : 0;
           v.delta += (dc - v.delta) * Math.min(1, DT / 0.08);
           v.brake = 9;
           if (k > 1.6) { v.ctl = 'none'; v.muR = 1; }
@@ -281,7 +303,7 @@
         }
       }
       if (t >= tRec) {
-        frames.push({ t, v: V.map(v => [v.x, v.y, v.th, speed(v) * KMH, v.brake > 1 ? 1 : 0, v.delta, v.vx, v.vy]) });
+        frames.push({ t, v: V.map(v => [v.x, v.y, v.th, speed(v) * KMH, v.brake > 1 ? 1 : 0, v.delta, v.vx, v.vy, v.w]) });
         tRec += REC;
       }
       const moving = scen === 'reel' ? true : V.some(v => (v === me || v.ctl === 'none') && speed(v) > 0.4);
@@ -289,10 +311,11 @@
       if (scen === 'reel' && t > T_C + 5) break;
       if (allStill > 1.5) break;
     }
+    for (const ep of events) delete ep.js;
     return { scen, tDiv, at250: me.at250, near: Object.values(near).sort((a, b) => a.t - b.t), frames, events, parts, veh: V.map(v => ({ id: v.id, kind: v.kind, sp: v.sp, dents: v.dents, skid: v.skid })), T: frames[frames.length - 1].t };
   }
 
   const surv = (r, id) => r.events.filter(e => e.a === id || e.b === id).reduce((p, e) => p * (1 - Math.min(1, (((e.a === id ? e.dvA : e.dvB) || 0) / 114) ** 4)), 1);
-  const API = { surv, tune(o) { ({ MUR_Y = MUR_Y, MUR_T = MUR_T, VOI_Y = VOI_Y, VOI_T = VOI_T } = o); if (o.AMP) o.AMP.forEach((a, i) => AMP[i] = a); if (o.DIV) Object.assign(DIV, o.DIV); if (o.SNAP) Object.assign(SNAP, o.SNAP); XC = null; }, run, ROAD, LANE, SPEC, T_DIV, T_C, DIV, KMH };
+  const API = { surv, tune(o) { ({ MUR_Y = MUR_Y, MUR_T = MUR_T, VOI_Y = VOI_Y, VOI_T = VOI_T } = o); if (o.AMP) o.AMP.forEach((a, i) => AMP[i] = a); if (o.DIV) Object.assign(DIV, o.DIV); if (o.SNAP) Object.assign(SNAP, o.SNAP); if (o.SH) Object.assign(SH, o.SH); XC = null; }, run, ROAD, LANE, SPEC, T_DIV, T_C, DIV, KMH };
   if (typeof module !== 'undefined') module.exports = API; else G.CrashSim = API;
 })(typeof window !== 'undefined' ? window : globalThis);
