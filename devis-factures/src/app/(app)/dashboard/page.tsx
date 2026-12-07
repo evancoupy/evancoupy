@@ -1,41 +1,88 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { Building2, FileText, Plus, Users } from "lucide-react";
+import { Loading, PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { db } from "@/lib/db";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { formatCHF } from "@/lib/money";
 
 async function Stats() {
   const user = await requireUser();
-  const [quotes, invoices] = await Promise.all([
-    db.document.count({ where: { userId: user.id, type: "QUOTE" } }),
-    db.document.count({ where: { userId: user.id, type: "INVOICE" } }),
+  const [company, clients, open, paid] = await Promise.all([
+    db.company.findUnique({ where: { userId: user.id }, select: { id: true } }),
+    db.client.count({ where: { userId: user.id } }),
+    db.document.aggregate({
+      where: { userId: user.id, type: "INVOICE", status: { in: ["DRAFT", "SENT"] } },
+      _sum: { totalCents: true },
+      _count: true,
+    }),
+    db.document.aggregate({
+      where: { userId: user.id, type: "INVOICE", status: "PAID" },
+      _sum: { totalCents: true },
+      _count: true,
+    }),
   ]);
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle>Devis</CardTitle>
-          <CardDescription>{quotes} document(s)</CardDescription>
-        </CardHeader>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>QR-factures</CardTitle>
-          <CardDescription>{invoices} document(s)</CardDescription>
-        </CardHeader>
-      </Card>
+    <div className="flex flex-col gap-4">
+      {!company && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="size-5" /> Commencez par votre profil entreprise
+            </CardTitle>
+            <CardDescription>
+              Nom, adresse et IBAN suisse sont nécessaires pour émettre une QR-facture.{" "}
+              <Link href="/profil" className="underline">Compléter le profil</Link>
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      )}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardDescription>À encaisser ({open._count})</CardDescription>
+            <CardTitle className="text-2xl tabular-nums">{formatCHF(open._sum.totalCents ?? 0)}</CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardDescription>Encaissé ({paid._count})</CardDescription>
+            <CardTitle className="text-2xl tabular-nums">{formatCHF(paid._sum.totalCents ?? 0)}</CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardDescription>Clients</CardDescription>
+            <CardTitle className="text-2xl">{clients}</CardTitle>
+          </CardHeader>
+        </Card>
+      </div>
     </div>
   );
 }
 
 export default function DashboardPage() {
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">Tableau de bord</h1>
-        <Badge variant="secondary">CHF · arrondi 0.05</Badge>
-      </div>
-      <Suspense fallback={<Card><CardContent>Chargement…</CardContent></Card>}>
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <PageHeader title="Tableau de bord">
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary">CHF · arrondi 0.05</Badge>
+          <Link href="/clients" className={buttonVariants({ variant: "outline" })}>
+            <Users /> Clients
+          </Link>
+          <Link href="/factures" className={buttonVariants({ variant: "outline" })}>
+            <FileText /> Factures
+          </Link>
+          <Link href="/factures/nouvelle" className={buttonVariants()}>
+            <Plus /> Nouvelle facture
+          </Link>
+        </div>
+      </PageHeader>
+      <Suspense fallback={<Loading />}>
         <Stats />
       </Suspense>
     </div>

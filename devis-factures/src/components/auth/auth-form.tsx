@@ -53,6 +53,12 @@ export function AuthForm({ mode, action }: Props) {
               required
             />
           </div>
+          {!isLogin && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="confirm">Confirmer le mot de passe</Label>
+              <Input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required />
+            </div>
+          )}
           {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
         </CardContent>
         <CardFooter className="mt-4 flex flex-col gap-3">

@@ -23,7 +23,18 @@ Application web pour créer des **devis** et des **QR-factures suisses** (norme 
   - sessions en base (table `Session`, l'id = SHA-256 du jeton) + cookie `session` httpOnly, 30 jours (`src/lib/auth/session.ts`) ;
   - server actions `login` / `register` / `logout` dans `src/app/actions/auth.ts` ;
   - `src/proxy.ts` (ex-middleware) : redirection optimiste vers `/login` si pas de cookie ; la vraie vérification se fait avec `requireUser()` dans chaque page/action protégée.
-- **Routes** : `(auth)/login`, `(auth)/register` (publiques) ; `(app)/…` (protégées, ex. `/dashboard`).
+- **Routes** :
+  - `(auth)/login`, `(auth)/register` — publiques (un utilisateur connecté est renvoyé vers `/dashboard`) ;
+  - `(app)/dashboard` — montants à encaisser / encaissés ;
+  - `(app)/profil` — profil entreprise = créancier (IBAN/QR-IBAN CH ou LI validé) ;
+  - `(app)/clients` — CRUD clients (débiteurs) dans un dialog ;
+  - `(app)/factures`, `/factures/nouvelle`, `/factures/[id]` — liste, création (lignes dynamiques, totaux en direct), détail + statut ;
+  - `/factures/[id]/pdf` — route handler qui génère le PDF (`?inline=1` pour l'aperçu).
+- **Server actions** : `src/app/actions/{auth,company,clients,invoices}.ts` (validation zod, toujours filtrées par `userId`).
+- **QR-facture** :
+  - `src/lib/swiss.ts` : validation IBAN, détection QR-IBAN, génération de la référence (QR-IBAN → QRR 27 chiffres ; IBAN classique → SCOR `RF…`), pays, taux TVA ;
+  - `src/lib/pdf/invoice-pdf.ts` : facture A4 (pdfkit + `Table` de swissqrbill) avec section de paiement QR en bas (`SwissQRBill`, langue FR) ;
+  - numérotation annuelle `F-AAAA-NNN`, référence stockée dans `Document.reference` à la création.
 
 ## Conventions
 - **Montants toujours en centimes entiers** (`Int`, champs `…Cents`) — jamais de `Float` pour l'argent. Conversion/formatage via `src/lib/money.ts`.

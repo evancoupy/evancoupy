@@ -22,6 +22,9 @@ export async function register(_: AuthState, formData: FormData): Promise<AuthSt
   if (!parsed.success) return { error: parsed.error.issues[0].message, email: rawEmail };
 
   const { email, password, name } = parsed.data;
+  if (password !== formData.get("confirm")) {
+    return { error: "Les mots de passe ne correspondent pas", email: rawEmail };
+  }
   const exists = await db.user.findUnique({ where: { email } });
   if (exists) return { error: "Un compte existe déjà avec cet email", email: rawEmail };
 
