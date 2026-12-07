@@ -1,0 +1,128 @@
+// Schéma Prisma — SQLite en local, conçu pour migrer vers PostgreSQL/Supabase
+// en changeant uniquement `provider` (et DATABASE_URL).
+// Montants stockés en centimes (Int) pour éviter toute erreur d'arrondi flottant.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  sessions     Session[]
+  company      Company?
+  clients      Client[]
+  documents    Document[]
+}
+
+// Session : l'id est le hash SHA-256 du jeton stocké dans le cookie.
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Émetteur (créancier de la QR-facture)
+model Company {
+  id             String  @id @default(cuid())
+  userId         String  @unique
+  name           String
+  address        String
+  buildingNumber String?
+  zip            String
+  city           String
+  country        String  @default("CH")
+  iban           String // IBAN ou QR-IBAN
+  vatNumber      String? // ex. CHE-123.456.789 TVA
+  email          String?
+  phone          String?
+  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Client (débiteur)
+model Client {
+  id             String     @id @default(cuid())
+  userId         String
+  name           String
+  address        String
+  buildingNumber String?
+  zip            String
+  city           String
+  country        String     @default("CH")
+  email          String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents      Document[]
+
+  @@index([userId])
+}
+
+enum DocumentType {
+  QUOTE
+  INVOICE
+}
+
+enum DocumentStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  PAID
+  CANCELLED
+}
+
+// Devis ou facture
+model Document {
+  id            String         @id @default(cuid())
+  userId        String
+  clientId      String
+  type          DocumentType
+  status        DocumentStatus @default(DRAFT)
+  number        String // ex. D-2026-001 / F-2026-001
+  title         String?
+  issueDate     DateTime       @default(now())
+  dueDate       DateTime?
+  currency      String         @default("CHF")
+  notes         String?
+  reference     String? // référence QR (QRR/SCOR) pour les factures
+  subtotalCents Int            @default(0)
+  vatCents      Int            @default(0)
+  totalCents    Int            @default(0) // arrondi à 0.05 CHF
+  sourceQuoteId String? // facture créée depuis un devis
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client        Client         @relation(fields: [clientId], references: [id])
+  lines         DocumentLine[]
+
+  @@unique([userId, number])
+  @@index([userId, type])
+}
+
+model DocumentLine {
+  id             String   @id @default(cuid())
+  documentId     String
+  position       Int
+  description    String
+  quantity       Float    @default(1)
+  unit           String? // h, pce, forfait…
+  unitPriceCents Int
+  vatRate        Float    @default(8.1) // taux TVA suisse normal (%)
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
