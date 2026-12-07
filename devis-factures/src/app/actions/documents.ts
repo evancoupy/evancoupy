@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
 import { nextNumber } from "@/lib/documents";
-import { addDays, DOC, STATUSES, todayUTC } from "@/lib/labels";
+import { addDays, DOC, isEditable, STATUSES, todayUTC } from "@/lib/labels";
 import { chfToCents, computeTotals } from "@/lib/money";
 import { makeReference } from "@/lib/swiss";
 import type { DocumentStatus } from "@/generated/prisma/enums";
@@ -46,6 +46,17 @@ function revalidateDocs() {
   revalidatePath("/dashboard");
 }
 
+function toLines(lines: z.infer<typeof lineSchema>[]) {
+  return lines.map((l, i) => ({
+    position: i + 1,
+    description: l.description,
+    quantity: l.quantity,
+    unit: l.unit || null,
+    unitPriceCents: chfToCents(l.unitPrice),
+    vatRate: l.vatRate,
+  }));
+}
+
 /** Crée un devis ou une facture (champ caché `type`). */
 export async function createDocument(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
@@ -61,14 +72,7 @@ export async function createDocument(_: FormState, formData: FormData): Promise<
   if (!company) return { error: "Complétez d'abord le profil entreprise", values };
   if (!client) return { error: "Client introuvable", values };
 
-  const lines = data.lines.map((l, i) => ({
-    position: i + 1,
-    description: l.description,
-    quantity: l.quantity,
-    unit: l.unit || null,
-    unitPriceCents: chfToCents(l.unitPrice),
-    vatRate: l.vatRate,
-  }));
+  const lines = toLines(data.lines);
   const totals = computeTotals(lines);
 
   const issueDate = new Date(data.issueDate);
@@ -95,6 +99,61 @@ export async function createDocument(_: FormState, formData: FormData): Promise<
 
   revalidateDocs();
   redirect(`${DOC[data.type].path}/${doc.id}`);
+}
+
+/**
+ * Modifie un devis ou une facture : en-tête et lignes (remplacées), totaux recalculés.
+ * Le numéro ne change pas ; la référence de paiement d'une facture est recalculée
+ * à partir du numéro et de l'IBAN actuel (au cas où l'IBAN aurait changé).
+ */
+export async function updateDocument(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const values = formValues(formData);
+  const parsed = documentSchema.extend({ id: z.string().min(1) }).safeParse(values);
+  if (!parsed.success) return { error: parsed.error.issues[0].message, values };
+  const data = parsed.data;
+
+  const [company, client, doc] = await Promise.all([
+    db.company.findUnique({ where: { userId: user.id } }),
+    db.client.findFirst({ where: { id: data.clientId, userId: user.id } }),
+    db.document.findFirst({
+      where: { id: data.id, userId: user.id, type: data.type },
+      include: { invoices: { select: { id: true } } },
+    }),
+  ]);
+  if (!doc) return { error: "Document introuvable", values };
+  if (!isEditable(doc.type, doc.status, doc.invoices.length > 0)) {
+    return { error: "Ce document ne peut plus être modifié", values };
+  }
+  if (!company) return { error: "Complétez d'abord le profil entreprise", values };
+  if (!client) return { error: "Client introuvable", values };
+
+  const lines = toLines(data.lines);
+  const totals = computeTotals(lines);
+
+  // Numéro "F-2026-007" → année 2026, séquence 7
+  const [, year, seq] = doc.number.split("-").map(Number);
+  const reference = doc.type === "INVOICE" ? makeReference(company.iban, year, seq) : null;
+
+  await db.document.update({
+    where: { id: doc.id },
+    data: {
+      clientId: client.id,
+      title: data.title || null,
+      issueDate: new Date(data.issueDate),
+      dueDate: new Date(data.dueDate),
+      notes: data.notes || null,
+      reference,
+      subtotalCents: totals.subtotalCents,
+      vatCents: totals.vatCents,
+      totalCents: totals.totalCents,
+      lines: { deleteMany: {}, create: lines },
+    },
+  });
+
+  revalidatePath(`${DOC[doc.type].path}/${doc.id}`);
+  revalidateDocs();
+  redirect(`${DOC[doc.type].path}/${doc.id}`);
 }
 
 export async function setDocumentStatus(id: string, status: DocumentStatus) {

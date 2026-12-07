@@ -34,6 +34,15 @@ export const STATUSES: Record<DocumentType, DocumentStatus[]> = {
   INVOICE: ["DRAFT", "SENT", "PAID", "CANCELLED"],
 };
 
+/**
+ * Un document est modifiable tant qu'il n'est pas « figé » :
+ * devis non converti en facture ; facture en brouillon ou envoyée (pas payée ni annulée).
+ */
+export function isEditable(type: DocumentType, status: DocumentStatus, converted = false) {
+  if (type === "QUOTE") return !converted;
+  return status === "DRAFT" || status === "SENT";
+}
+
 const LABELS: Record<DocumentType, Record<DocumentStatus, string>> = {
   QUOTE: {
     DRAFT: "Brouillon",

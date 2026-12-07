@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Download, Eye, Link2 } from "lucide-react";
+import { Download, Eye, Link2, Pencil } from "lucide-react";
 import { formatReference } from "swissqrbill/utils";
 import { DocumentActions } from "@/components/documents/document-actions";
 import { PageHeader } from "@/components/page-header";
@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import type { DocumentType } from "@/generated/prisma/enums";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { DOC, formatDate, STATUS_VARIANTS, statusLabel } from "@/lib/labels";
+import { DOC, formatDate, isEditable, STATUS_VARIANTS, statusLabel } from "@/lib/labels";
 import { formatCHF } from "@/lib/money";
 
 export async function DocumentDetail({ type, params }: { type: DocumentType; params: Promise<{ id: string }> }) {
@@ -37,6 +37,11 @@ export async function DocumentDetail({ type, params }: { type: DocumentType; par
       <PageHeader title={`${t.label} ${doc.number}`} description={doc.title ?? undefined}>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={STATUS_VARIANTS[doc.status]}>{statusLabel(type, doc.status)}</Badge>
+          {isEditable(type, doc.status, !!invoice) && (
+            <Link href={`${t.path}/${doc.id}/modifier`} className={buttonVariants({ variant: "outline" })}>
+              <Pencil /> Modifier
+            </Link>
+          )}
           <a href={`${t.path}/${doc.id}/pdf?inline=1`} target="_blank" className={buttonVariants({ variant: "outline" })}>
             <Eye /> Aperçu
           </a>

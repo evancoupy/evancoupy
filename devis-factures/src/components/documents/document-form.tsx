@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { createDocument } from "@/app/actions/documents";
+import { createDocument, updateDocument } from "@/app/actions/documents";
 import { Field } from "@/components/field";
 import { FormSelect } from "@/components/form-select";
 import { Button } from "@/components/ui/button";
@@ -26,18 +26,30 @@ const emptyLine = (vatRate: string): Line => ({
   vatRate,
 });
 
+/** Valeurs d'un document existant (mode modification). */
+export type DocumentInitial = {
+  id: string;
+  clientId: string;
+  title: string;
+  notes: string;
+  lines: Omit<Line, "key">[];
+};
+
 type Props = {
   type: DocumentType;
   clients: { value: string; label: string }[];
   defaultVatRate: string;
   issueDate: string;
   dueDate: string;
+  initial?: DocumentInitial;
 };
 
-export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate }: Props) {
-  const [state, action, pending] = useActionState(createDocument, undefined);
+export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate, initial }: Props) {
+  const [state, action, pending] = useActionState(initial ? updateDocument : createDocument, undefined);
   const t = DOC[type];
-  const [lines, setLines] = useState<Line[]>(() => [emptyLine(defaultVatRate)]);
+  const [lines, setLines] = useState<Line[]>(() =>
+    initial?.lines.length ? initial.lines.map((l) => ({ ...l, key: nextKey++ })) : [emptyLine(defaultVatRate)],
+  );
   const v = (k: string, d = "") => state?.values?.[k] ?? d;
 
   const update = (key: number, patch: Partial<Line>) =>
@@ -58,6 +70,7 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
   return (
     <form action={action} className="flex flex-col gap-6">
       <input type="hidden" name="type" value={type} />
+      {initial && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="lines" value={payload} />
 
       <Card>
@@ -67,9 +80,9 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
         <CardContent className="grid gap-4 sm:grid-cols-6">
           <div className="flex flex-col gap-2 sm:col-span-3">
             <Label htmlFor="clientId">Client *</Label>
-            <FormSelect id="clientId" name="clientId" items={clients} defaultValue={v("clientId") || undefined} placeholder="Choisir un client" />
+            <FormSelect id="clientId" name="clientId" items={clients} defaultValue={v("clientId", initial?.clientId) || undefined} placeholder="Choisir un client" />
           </div>
-          <Field className="sm:col-span-3" label="Objet" name="title" placeholder="ex. Honoraires d'architecte" defaultValue={v("title")} />
+          <Field className="sm:col-span-3" label="Objet" name="title" placeholder="ex. Honoraires d'architecte" defaultValue={v("title", initial?.title)} />
           <Field className="sm:col-span-3" label={`${t.dateLabel} *`} name="issueDate" type="date" defaultValue={v("issueDate", issueDate)} required />
           <Field className="sm:col-span-3" label={`${t.dueLabel} *`} name="dueDate" type="date" defaultValue={v("dueDate", dueDate)} required />
         </CardContent>
@@ -170,7 +183,7 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
               id="notes"
               name="notes"
               rows={3}
-              defaultValue={v("notes")}
+              defaultValue={v("notes", initial?.notes)}
               className="rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           </div>
@@ -179,7 +192,7 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending}>
-          {pending ? "Création…" : t.create}
+          {pending ? "Enregistrement…" : initial ? "Enregistrer les modifications" : t.create}
         </Button>
         {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
       </div>
