@@ -108,8 +108,12 @@ model Document {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   client        Client         @relation(fields: [clientId], references: [id])
   lines         DocumentLine[]
+  // Devis d'origine (pour une facture) / factures issues de ce devis
+  sourceQuote   Document?      @relation("QuoteToInvoice", fields: [sourceQuoteId], references: [id], onDelete: SetNull)
+  invoices      Document[]     @relation("QuoteToInvoice")
 
   @@unique([userId, number])
+  @@index([sourceQuoteId])
   @@index([userId, type])
 }
 

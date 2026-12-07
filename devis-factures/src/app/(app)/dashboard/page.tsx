@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Building2, FileText, Plus, Users } from "lucide-react";
+import { Building2, FileSignature, Plus } from "lucide-react";
 import { Loading, PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,9 +11,13 @@ import { formatCHF } from "@/lib/money";
 
 async function Stats() {
   const user = await requireUser();
-  const [company, clients, open, paid] = await Promise.all([
+  const [company, quotes, open, paid] = await Promise.all([
     db.company.findUnique({ where: { userId: user.id }, select: { id: true } }),
-    db.client.count({ where: { userId: user.id } }),
+    db.document.aggregate({
+      where: { userId: user.id, type: "QUOTE", status: { in: ["DRAFT", "SENT"] } },
+      _sum: { totalCents: true },
+      _count: true,
+    }),
     db.document.aggregate({
       where: { userId: user.id, type: "INVOICE", status: { in: ["DRAFT", "SENT"] } },
       _sum: { totalCents: true },
@@ -56,8 +60,8 @@ async function Stats() {
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription>Clients</CardDescription>
-            <CardTitle className="text-2xl">{clients}</CardTitle>
+            <CardDescription>Devis en attente ({quotes._count})</CardDescription>
+            <CardTitle className="text-2xl tabular-nums">{formatCHF(quotes._sum.totalCents ?? 0)}</CardTitle>
           </CardHeader>
         </Card>
       </div>
@@ -71,11 +75,8 @@ export default function DashboardPage() {
       <PageHeader title="Tableau de bord">
         <div className="flex items-center gap-2">
           <Badge variant="secondary">CHF · arrondi 0.05</Badge>
-          <Link href="/clients" className={buttonVariants({ variant: "outline" })}>
-            <Users /> Clients
-          </Link>
-          <Link href="/factures" className={buttonVariants({ variant: "outline" })}>
-            <FileText /> Factures
+          <Link href="/devis/nouvelle" className={buttonVariants({ variant: "outline" })}>
+            <FileSignature /> Nouveau devis
           </Link>
           <Link href="/factures/nouvelle" className={buttonVariants()}>
             <Plus /> Nouvelle facture

@@ -28,13 +28,13 @@ Application web pour créer des **devis** et des **QR-factures suisses** (norme 
   - `(app)/dashboard` — montants à encaisser / encaissés ;
   - `(app)/profil` — profil entreprise = créancier (IBAN/QR-IBAN CH ou LI validé) ;
   - `(app)/clients` — CRUD clients (débiteurs) dans un dialog ;
-  - `(app)/factures`, `/factures/nouvelle`, `/factures/[id]` — liste, création (lignes dynamiques, totaux en direct), détail + statut ;
-  - `/factures/[id]/pdf` — route handler qui génère le PDF (`?inline=1` pour l'aperçu).
-- **Server actions** : `src/app/actions/{auth,company,clients,invoices}.ts` (validation zod, toujours filtrées par `userId`).
+  - `(app)/devis/…` et `(app)/factures/…` — même structure : liste, `nouvelle` (lignes dynamiques, totaux en direct), `[id]` (détail + statut), `[id]/pdf` (route handler PDF, `?inline=1` pour l'aperçu). Les pages sont de simples coquilles autour des composants partagés de `src/components/documents/` paramétrés par `type` (`QUOTE` | `INVOICE`) ; libellés, chemins et statuts par type dans `src/lib/labels.ts` (`DOC`, `STATUSES`).
+- **Devis → facture** : `convertQuoteToInvoice` copie client, objet, lignes et remarques dans une nouvelle facture (numéro F-…, référence de paiement, échéance 30 jours), relie les deux (`Document.sourceQuoteId`, relation `QuoteToInvoice`) et passe le devis à « Accepté ». Une seule facture par devis ; supprimer le devis conserve la facture (lien mis à null).
+- **Server actions** : `src/app/actions/{auth,company,clients,documents}.ts` (validation zod, toujours filtrées par `userId`).
 - **QR-facture** :
   - `src/lib/swiss.ts` : validation IBAN, détection QR-IBAN, génération de la référence (QR-IBAN → QRR 27 chiffres ; IBAN classique → SCOR `RF…`), pays, taux TVA ;
-  - `src/lib/pdf/invoice-pdf.ts` : facture A4 (pdfkit + `Table` de swissqrbill) avec section de paiement QR en bas (`SwissQRBill`, langue FR) ;
-  - numérotation annuelle `F-AAAA-NNN`, référence stockée dans `Document.reference` à la création.
+  - `src/lib/pdf/document-pdf.ts` : PDF A4 (pdfkit + `Table` de swissqrbill) ; facture → section de paiement QR en bas (`SwissQRBill`, langue FR) ; devis → validité + bloc « Bon pour accord » ;
+  - numérotation annuelle par type (`D-AAAA-NNN`, `F-AAAA-NNN`, `src/lib/documents.ts`) ; référence de paiement stockée dans `Document.reference` (factures uniquement).
 
 ## Conventions
 - **Montants toujours en centimes entiers** (`Int`, champs `…Cents`) — jamais de `Float` pour l'argent. Conversion/formatage via `src/lib/money.ts`.

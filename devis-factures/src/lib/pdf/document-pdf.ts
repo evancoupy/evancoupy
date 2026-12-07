@@ -3,10 +3,10 @@ import PDFDocument from "pdfkit";
 import { SwissQRBill, Table, type PDFRow } from "swissqrbill/pdf";
 import { mm2pt } from "swissqrbill/utils";
 import type { Client, Company, Document, DocumentLine } from "@/generated/prisma/client";
-import { formatDate } from "@/lib/labels";
+import { DOC, formatDate } from "@/lib/labels";
 import { formatIBAN, isQRIBAN } from "@/lib/swiss";
 
-type InvoiceForPdf = Document & { client: Client; lines: DocumentLine[] };
+type DocumentForPdf = Document & { client: Client; lines: DocumentLine[] };
 
 const num = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const money = (cents: number) => num.format(cents / 100);
@@ -14,10 +14,15 @@ const qty = (q: number) => new Intl.NumberFormat("de-CH", { maximumFractionDigit
 const street = (p: { address: string; buildingNumber: string | null }) =>
   [p.address, p.buildingNumber].filter(Boolean).join(" ");
 
-/** Génère le PDF d'une facture (A4) avec la section de paiement QR en bas de page. */
-export function generateInvoicePdf(company: Company, invoice: InvoiceForPdf): Promise<Buffer> {
+/**
+ * Génère le PDF (A4) d'un devis ou d'une facture.
+ * Facture : section de paiement QR en bas de page. Devis : bloc « Bon pour accord ».
+ */
+export function generateDocumentPdf(company: Company, invoice: DocumentForPdf): Promise<Buffer> {
+  const isInvoice = invoice.type === "INVOICE";
+  const t = DOC[invoice.type];
   // Construit d'abord la QR-facture : lève une erreur de validation si les données sont invalides.
-  const qrBill = new SwissQRBill(
+  const qrBill = isInvoice ? new SwissQRBill(
     {
       currency: "CHF",
       amount: invoice.totalCents / 100,
@@ -42,12 +47,12 @@ export function generateInvoicePdf(company: Company, invoice: InvoiceForPdf): Pr
       },
     },
     { language: "FR" },
-  );
+  ) : null;
 
   const doc = new PDFDocument({
     size: "A4",
     margins: { top: mm2pt(15), bottom: mm2pt(15), left: mm2pt(20), right: mm2pt(20) },
-    info: { Title: `Facture ${invoice.number}`, Author: company.name },
+    info: { Title: `${t.label} ${invoice.number}`, Author: company.name },
   });
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
@@ -76,12 +81,12 @@ export function generateInvoicePdf(company: Company, invoice: InvoiceForPdf): Pr
   );
 
   // Titre & méta
-  doc.font("Helvetica-Bold").fontSize(16).text(`Facture ${invoice.number}`, left, mm2pt(90));
+  doc.font("Helvetica-Bold").fontSize(16).text(`${t.label} ${invoice.number}`, left, mm2pt(90));
   if (invoice.title) doc.font("Helvetica").fontSize(11).text(invoice.title);
   doc.moveDown(0.5).font("Helvetica").fontSize(9).fillColor("#444");
   doc.text(`Date : ${formatDate(invoice.issueDate)}`);
-  if (invoice.dueDate) doc.text(`Échéance : ${formatDate(invoice.dueDate)}`);
-  doc.text(`${isQRIBAN(company.iban) ? "QR-IBAN" : "IBAN"} : ${formatIBAN(company.iban)}`);
+  if (invoice.dueDate) doc.text(`${t.dueLabel} : ${formatDate(invoice.dueDate)}`);
+  if (isInvoice) doc.text(`${isQRIBAN(company.iban) ? "QR-IBAN" : "IBAN"} : ${formatIBAN(company.iban)}`);
   doc.fillColor("#000").moveDown(1);
 
   // Lignes
@@ -148,8 +153,19 @@ export function generateInvoicePdf(company: Company, invoice: InvoiceForPdf): Pr
     doc.moveDown(1.5).font("Helvetica").fontSize(9).text(invoice.notes, left, undefined, { width });
   }
 
-  // Section de paiement QR (nouvelle page automatiquement si la place manque)
-  qrBill.attachTo(doc);
+  if (qrBill) {
+    // Section de paiement QR (nouvelle page automatiquement si la place manque)
+    qrBill.attachTo(doc);
+  } else {
+    // Devis : validité + bloc de signature
+    doc.moveDown(2).font("Helvetica").fontSize(9).fillColor("#000");
+    if (invoice.dueDate) doc.text(`Offre valable jusqu'au ${formatDate(invoice.dueDate)}.`, left, undefined, { width });
+    doc.moveDown(2).font("Helvetica-Bold").text("Bon pour accord", left);
+    doc.moveDown(2.5).font("Helvetica").fillColor("#444");
+    const y = doc.y;
+    doc.moveTo(left, y).lineTo(left + mm2pt(60), y).moveTo(left + mm2pt(90), y).lineTo(left + width, y).strokeColor("#999").stroke();
+    doc.text("Lieu et date", left, y + 4).text("Signature", left + mm2pt(90), y + 4);
+  }
   doc.end();
   return done;
 }

@@ -2,13 +2,15 @@
 
 import { useActionState, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { createInvoice } from "@/app/actions/invoices";
+import { createDocument } from "@/app/actions/documents";
 import { Field } from "@/components/field";
 import { FormSelect } from "@/components/form-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { DocumentType } from "@/generated/prisma/enums";
+import { DOC } from "@/lib/labels";
 import { chfToCents, computeTotals, formatCHF } from "@/lib/money";
 import { VAT_RATES } from "@/lib/swiss";
 
@@ -25,14 +27,16 @@ const emptyLine = (vatRate: string): Line => ({
 });
 
 type Props = {
+  type: DocumentType;
   clients: { value: string; label: string }[];
   defaultVatRate: string;
   issueDate: string;
   dueDate: string;
 };
 
-export function InvoiceForm({ clients, defaultVatRate, issueDate, dueDate }: Props) {
-  const [state, action, pending] = useActionState(createInvoice, undefined);
+export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate }: Props) {
+  const [state, action, pending] = useActionState(createDocument, undefined);
+  const t = DOC[type];
   const [lines, setLines] = useState<Line[]>(() => [emptyLine(defaultVatRate)]);
   const v = (k: string, d = "") => state?.values?.[k] ?? d;
 
@@ -53,6 +57,7 @@ export function InvoiceForm({ clients, defaultVatRate, issueDate, dueDate }: Pro
 
   return (
     <form action={action} className="flex flex-col gap-6">
+      <input type="hidden" name="type" value={type} />
       <input type="hidden" name="lines" value={payload} />
 
       <Card>
@@ -64,9 +69,9 @@ export function InvoiceForm({ clients, defaultVatRate, issueDate, dueDate }: Pro
             <Label htmlFor="clientId">Client *</Label>
             <FormSelect id="clientId" name="clientId" items={clients} defaultValue={v("clientId") || undefined} placeholder="Choisir un client" />
           </div>
-          <Field className="sm:col-span-3" label="Objet" name="title" placeholder="ex. Travaux de rénovation" defaultValue={v("title")} />
-          <Field className="sm:col-span-3" label="Date de facture *" name="issueDate" type="date" defaultValue={v("issueDate", issueDate)} required />
-          <Field className="sm:col-span-3" label="Échéance *" name="dueDate" type="date" defaultValue={v("dueDate", dueDate)} required />
+          <Field className="sm:col-span-3" label="Objet" name="title" placeholder="ex. Honoraires d'architecte" defaultValue={v("title")} />
+          <Field className="sm:col-span-3" label={`${t.dateLabel} *`} name="issueDate" type="date" defaultValue={v("issueDate", issueDate)} required />
+          <Field className="sm:col-span-3" label={`${t.dueLabel} *`} name="dueDate" type="date" defaultValue={v("dueDate", dueDate)} required />
         </CardContent>
       </Card>
 
@@ -160,7 +165,7 @@ export function InvoiceForm({ clients, defaultVatRate, issueDate, dueDate }: Pro
       <Card>
         <CardContent className="pt-4">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="notes">Remarques (imprimées sur la facture)</Label>
+            <Label htmlFor="notes">Remarques (imprimées sur le document)</Label>
             <textarea
               id="notes"
               name="notes"
@@ -174,7 +179,7 @@ export function InvoiceForm({ clients, defaultVatRate, issueDate, dueDate }: Pro
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending}>
-          {pending ? "Création…" : "Créer la facture"}
+          {pending ? "Création…" : t.create}
         </Button>
         {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
       </div>
