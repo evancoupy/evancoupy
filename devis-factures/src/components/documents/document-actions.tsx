@@ -12,9 +12,10 @@ type Props = {
   status: DocumentStatus;
   /** Le devis a déjà été converti en facture. */
   converted?: boolean;
+  canDelete: boolean;
 };
 
-export function DocumentActions({ id, type, status, converted }: Props) {
+export function DocumentActions({ id, type, status, converted, canDelete }: Props) {
   const [pending, start] = useTransition();
   const set = (s: DocumentStatus) => start(() => setDocumentStatus(id, s));
   const isQuote = type === "QUOTE";
@@ -34,7 +35,7 @@ export function DocumentActions({ id, type, status, converted }: Props) {
           <FileOutput /> Convertir en facture
         </Button>
       )}
-      {status === "DRAFT" && (
+      {status === "DRAFT" && type !== "CREDIT_NOTE" && (
         <Button variant="outline" disabled={pending} onClick={() => set("SENT")}>
           <Send /> Marquer {isQuote ? "envoyé" : "envoyée"}
         </Button>
@@ -54,27 +55,22 @@ export function DocumentActions({ id, type, status, converted }: Props) {
           <Undo2 /> Remettre en attente
         </Button>
       )}
-      {!isQuote && (status === "DRAFT" || status === "SENT") && (
-        <Button variant="outline" disabled={pending} onClick={() => set("PAID")}>
-          <CheckCircle2 /> Marquer payée
+      {canDelete && (
+        <Button
+          variant="destructive"
+          disabled={pending}
+          onClick={() => {
+            if (confirm(`Supprimer définitivement ${isQuote ? "ce devis" : "cette facture"} ?`)) {
+              start(async () => {
+                const res = await deleteDocument(id);
+                if (res?.error) alert(res.error);
+              });
+            }
+          }}
+        >
+          <Trash2 /> Supprimer
         </Button>
       )}
-      {!isQuote && status === "PAID" && (
-        <Button variant="outline" disabled={pending} onClick={() => set("SENT")}>
-          <Undo2 /> Annuler le paiement
-        </Button>
-      )}
-      <Button
-        variant="destructive"
-        disabled={pending}
-        onClick={() => {
-          if (confirm(`Supprimer définitivement ${isQuote ? "ce devis" : "cette facture"} ?`)) {
-            start(() => deleteDocument(id));
-          }
-        }}
-      >
-        <Trash2 /> Supprimer
-      </Button>
     </div>
   );
 }

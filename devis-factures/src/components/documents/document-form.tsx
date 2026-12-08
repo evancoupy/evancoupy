@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { DocumentType } from "@/generated/prisma/enums";
 import { DOC } from "@/lib/labels";
-import { chfToCents, computeTotals, formatCHF } from "@/lib/money";
+import { computeTotals, CURRENCIES, formatMoney, lineNet, toCents } from "@/lib/money";
 import { VAT_RATES } from "@/lib/swiss";
 
 type Line = { key: number; description: string; quantity: string; unit: string; unitPrice: string; vatRate: string };
@@ -26,13 +26,18 @@ const emptyLine = (vatRate: string): Line => ({
   vatRate,
 });
 
-/** Valeurs d'un document existant (mode modification). */
+/** Valeurs pré-remplies (modification, ou note de crédit créée depuis une facture). */
 export type DocumentInitial = {
-  id: string;
+  id?: string;
   clientId: string;
   title: string;
   notes: string;
+  currency: string;
+  exchangeRate: string;
+  discountPercent: string;
   lines: Omit<Line, "key">[];
+  /** Note de crédit : facture créditée. */
+  creditedInvoiceId?: string;
 };
 
 type Props = {
@@ -45,23 +50,27 @@ type Props = {
 };
 
 export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate, initial }: Props) {
-  const [state, action, pending] = useActionState(initial ? updateDocument : createDocument, undefined);
+  const isEdit = !!initial?.id;
+  const isCredit = type === "CREDIT_NOTE";
+  const [state, action, pending] = useActionState(isEdit ? updateDocument : createDocument, undefined);
   const t = DOC[type];
   const [lines, setLines] = useState<Line[]>(() =>
     initial?.lines.length ? initial.lines.map((l) => ({ ...l, key: nextKey++ })) : [emptyLine(defaultVatRate)],
   );
+  const [currency, setCurrency] = useState(initial?.currency ?? "CHF");
+  const [discount, setDiscount] = useState(initial?.discountPercent ?? "0");
   const v = (k: string, d = "") => state?.values?.[k] ?? d;
 
   const update = (key: number, patch: Partial<Line>) =>
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
-  const totals = computeTotals(
-    lines.map((l) => ({
-      quantity: Number(l.quantity) || 0,
-      unitPriceCents: chfToCents(Number(l.unitPrice) || 0),
-      vatRate: Number(l.vatRate) || 0,
-    })),
-  );
+  const parsedLines = lines.map((l) => ({
+    quantity: Number(l.quantity) || 0,
+    unitPriceCents: toCents(Number(l.unitPrice) || 0),
+    vatRate: Number(l.vatRate) || 0,
+  }));
+  const totals = computeTotals(parsedLines, { discountPercent: Number(discount) || 0, currency });
+  const fmt = (c: number) => formatMoney(c, currency);
 
   const payload = JSON.stringify(
     lines.map((l) => ({ description: l.description, quantity: l.quantity, unit: l.unit, unitPrice: l.unitPrice, vatRate: l.vatRate })),
@@ -70,8 +79,15 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
   return (
     <form action={action} className="flex flex-col gap-6">
       <input type="hidden" name="type" value={type} />
-      {initial && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="lines" value={payload} />
+      {isEdit && <input type="hidden" name="id" value={initial!.id} />}
+      {isCredit && (
+        <>
+          <input type="hidden" name="creditedInvoiceId" value={initial?.creditedInvoiceId ?? ""} />
+          <input type="hidden" name="clientId" value={initial?.clientId ?? ""} />
+          <input type="hidden" name="currency" value={currency} />
+        </>
+      )}
 
       <Card>
         <CardHeader>
@@ -80,11 +96,55 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
         <CardContent className="grid gap-4 sm:grid-cols-6">
           <div className="flex flex-col gap-2 sm:col-span-3">
             <Label htmlFor="clientId">Client *</Label>
-            <FormSelect id="clientId" name="clientId" items={clients} defaultValue={v("clientId", initial?.clientId) || undefined} placeholder="Choisir un client" />
+            {isCredit ? (
+              <Input id="clientId" value={clients[0]?.label ?? ""} disabled />
+            ) : (
+              <FormSelect
+                id="clientId"
+                name="clientId"
+                items={clients}
+                defaultValue={v("clientId", initial?.clientId) || undefined}
+                placeholder="Choisir un client"
+              />
+            )}
           </div>
           <Field className="sm:col-span-3" label="Objet" name="title" placeholder="ex. Honoraires d'architecte" defaultValue={v("title", initial?.title)} />
-          <Field className="sm:col-span-3" label={`${t.dateLabel} *`} name="issueDate" type="date" defaultValue={v("issueDate", issueDate)} required />
-          <Field className="sm:col-span-3" label={`${t.dueLabel} *`} name="dueDate" type="date" defaultValue={v("dueDate", dueDate)} required />
+          <Field className="sm:col-span-2" label={`${t.dateLabel} *`} name="issueDate" type="date" defaultValue={v("issueDate", issueDate)} required />
+          {!isCredit && (
+            <Field className="sm:col-span-2" label={`${t.dueLabel} *`} name="dueDate" type="date" defaultValue={v("dueDate", dueDate)} required />
+          )}
+          <div className="flex flex-col gap-2 sm:col-span-1">
+            <Label htmlFor="currency">Devise</Label>
+            {isCredit ? (
+              <Input id="currency" value={currency} disabled />
+            ) : (
+              <FormSelect id="currency" name="currency" items={CURRENCIES} value={currency} onValueChange={setCurrency} />
+            )}
+          </div>
+          <Field
+            className="sm:col-span-1"
+            label="Rabais %"
+            name="discountPercent"
+            type="number"
+            step="0.01"
+            min="0"
+            max="100"
+            value={discount}
+            onChange={(e) => setDiscount(e.target.value)}
+          />
+          {currency === "EUR" && !isCredit && (
+            <Field
+              className="sm:col-span-3"
+              label="Taux de change * (CHF pour 1 EUR, pour la TVA)"
+              name="exchangeRate"
+              type="number"
+              step="0.0001"
+              min="0"
+              placeholder="ex. 0.9350"
+              defaultValue={v("exchangeRate", initial?.exchangeRate)}
+              required
+            />
+          )}
         </CardContent>
       </Card>
 
@@ -97,11 +157,11 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
             <span className="col-span-4">Description</span>
             <span className="col-span-1">Qté</span>
             <span className="col-span-1">Unité</span>
-            <span className="col-span-2">Prix unit. (CHF)</span>
+            <span className="col-span-2">Prix unit. ({currency})</span>
             <span className="col-span-2">TVA</span>
             <span className="col-span-1 text-right">Montant</span>
           </div>
-          {lines.map((l) => (
+          {lines.map((l, i) => (
             <div key={l.key} className="grid grid-cols-2 items-center gap-2 border-b pb-3 sm:grid-cols-12 sm:border-0 sm:pb-0">
               <Input
                 className="col-span-2 sm:col-span-4"
@@ -142,9 +202,7 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
               <div className="sm:col-span-2">
                 <FormSelect items={VAT_RATES} value={l.vatRate} onValueChange={(vatRate) => update(l.key, { vatRate })} />
               </div>
-              <span className="text-right text-sm tabular-nums sm:col-span-1">
-                {formatCHF(Math.round((Number(l.quantity) || 0) * chfToCents(Number(l.unitPrice) || 0)))}
-              </span>
+              <span className="text-right text-sm tabular-nums sm:col-span-1">{fmt(lineNet(parsedLines[i]))}</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -163,14 +221,26 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
           </Button>
 
           <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-1 text-sm tabular-nums">
-            <dt className="text-muted-foreground">Sous-total</dt>
-            <dd className="text-right">{formatCHF(totals.subtotalCents)}</dd>
+            {totals.discountCents > 0 && (
+              <>
+                <dt className="text-muted-foreground">Montant brut</dt>
+                <dd className="text-right">{fmt(totals.grossCents)}</dd>
+                <dt className="text-muted-foreground">Rabais {discount} %</dt>
+                <dd className="text-right">−{fmt(totals.discountCents)}</dd>
+              </>
+            )}
+            <dt className="text-muted-foreground">Sous-total HT</dt>
+            <dd className="text-right">{fmt(totals.subtotalCents)}</dd>
             <dt className="text-muted-foreground">TVA</dt>
-            <dd className="text-right">{formatCHF(totals.vatCents)}</dd>
-            <dt className="text-muted-foreground">Arrondi 0.05</dt>
-            <dd className="text-right">{formatCHF(totals.roundingCents)}</dd>
+            <dd className="text-right">{fmt(totals.vatCents)}</dd>
+            {currency === "CHF" && (
+              <>
+                <dt className="text-muted-foreground">Arrondi 0.05</dt>
+                <dd className="text-right">{fmt(totals.roundingCents)}</dd>
+              </>
+            )}
             <dt className="font-semibold">Total</dt>
-            <dd className="text-right font-semibold">{formatCHF(totals.totalCents)}</dd>
+            <dd className="text-right font-semibold">{fmt(totals.totalCents)}</dd>
           </dl>
         </CardContent>
       </Card>
@@ -192,7 +262,7 @@ export function DocumentForm({ type, clients, defaultVatRate, issueDate, dueDate
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending}>
-          {pending ? "Enregistrement…" : initial ? "Enregistrer les modifications" : t.create}
+          {pending ? "Enregistrement…" : isEdit ? "Enregistrer les modifications" : t.create}
         </Button>
         {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
       </div>

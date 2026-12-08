@@ -28,8 +28,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <CurrentUser />
           </Suspense>
           <form action={logout}>
-            <Button type="submit" variant="ghost" size="sm">
-              <LogOut /> Déconnexion
+            <Button type="submit" variant="ghost" size="icon-sm" aria-label="Déconnexion" title="Déconnexion">
+              <LogOut />
             </Button>
           </form>
         </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TriangleAlert } from "lucide-react";
 import { DocumentForm } from "@/components/documents/document-form";
+import { linesToForm } from "@/components/documents/new-document";
 import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,7 +36,9 @@ export async function EditDocument({ type, params }: { type: DocumentType; param
             <CardDescription>
               {type === "QUOTE"
                 ? "Ce devis a déjà été converti en facture."
-                : `Une facture « ${statusLabel(type, doc.status)} » ne peut plus être modifiée.`}
+                : type === "INVOICE"
+                  ? `Une facture « ${statusLabel(type, doc.status)} » ne peut plus être modifiée. Pour la corriger, créez une note de crédit puis une nouvelle facture.`
+                  : "Une note de crédit ne peut pas être modifiée."}
               <br />
               <Link href={detailUrl} className={buttonVariants({ variant: "outline", className: "mt-3" })}>
                 Retour
@@ -51,12 +53,6 @@ export async function EditDocument({ type, params }: { type: DocumentType; param
   return (
     <>
       {header}
-      {type === "INVOICE" && doc.status === "SENT" && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          <TriangleAlert className="size-4 shrink-0" />
-          Cette facture a déjà été envoyée : pensez à renvoyer le PDF corrigé au client.
-        </div>
-      )}
       <DocumentForm
         type={type}
         clients={clients.map((c) => ({ value: c.id, label: c.name }))}
@@ -68,13 +64,10 @@ export async function EditDocument({ type, params }: { type: DocumentType; param
           clientId: doc.clientId,
           title: doc.title ?? "",
           notes: doc.notes ?? "",
-          lines: doc.lines.map((l) => ({
-            description: l.description,
-            quantity: String(l.quantity),
-            unit: l.unit ?? "",
-            unitPrice: (l.unitPriceCents / 100).toFixed(2),
-            vatRate: String(l.vatRate),
-          })),
+          currency: doc.currency,
+          exchangeRate: doc.exchangeRate ? String(doc.exchangeRate) : "",
+          discountPercent: String(doc.discountPercent),
+          lines: linesToForm(doc.lines),
         }}
       />
     </>

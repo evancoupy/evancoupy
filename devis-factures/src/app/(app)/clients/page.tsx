@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { ClientDialog } from "@/components/clients/client-dialog";
 import { DeleteClientButton } from "@/components/clients/delete-client-button";
 import { Loading, PageHeader } from "@/components/page-header";
@@ -33,7 +34,11 @@ async function ClientsTable() {
       <TableBody>
         {clients.map(({ _count, ...c }) => (
           <TableRow key={c.id}>
-            <TableCell className="font-medium">{c.name}</TableCell>
+            <TableCell className="font-medium">
+              <Link href={`/clients/${c.id}`} className="underline-offset-4 hover:underline">
+                {c.name}
+              </Link>
+            </TableCell>
             <TableCell>
               {[c.address, c.buildingNumber].filter(Boolean).join(" ")}, {c.country !== "CH" && `${c.country}-`}
               {c.zip} {c.city}

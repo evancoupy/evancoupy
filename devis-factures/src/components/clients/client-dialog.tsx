@@ -30,7 +30,8 @@ export type ClientValues = {
   email: string | null;
 };
 
-export function ClientDialog({ client }: { client?: ClientValues }) {
+/** `label` : affiche un bouton texte (crayon + libellé) au lieu de l'icône seule. */
+export function ClientDialog({ client, label }: { client?: ClientValues; label?: string }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(async (prev: FormState, fd: FormData) => {
     const res = await saveClient(prev, fd);
@@ -43,14 +44,16 @@ export function ClientDialog({ client }: { client?: ClientValues }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          client ? (
+          client && label ? (
+            <Button variant="outline" />
+          ) : client ? (
             <Button variant="ghost" size="icon-sm" aria-label="Modifier" />
           ) : (
             <Button />
           )
         }
       >
-        {client ? <Pencil /> : <><Plus /> Nouveau client</>}
+        {client ? <><Pencil />{label}</> : <><Plus /> Nouveau client</>}
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

@@ -74,6 +74,7 @@ model Client {
 enum DocumentType {
   QUOTE
   INVOICE
+  CREDIT_NOTE
 }
 
 enum DocumentStatus {
@@ -81,39 +82,51 @@ enum DocumentStatus {
   SENT
   ACCEPTED
   REJECTED
+  PARTIAL // facture partiellement payée
   PAID
   CANCELLED
 }
 
 // Devis ou facture
 model Document {
-  id            String         @id @default(cuid())
-  userId        String
-  clientId      String
-  type          DocumentType
-  status        DocumentStatus @default(DRAFT)
-  number        String // ex. D-2026-001 / F-2026-001
-  title         String?
-  issueDate     DateTime       @default(now())
-  dueDate       DateTime?
-  currency      String         @default("CHF")
-  notes         String?
-  reference     String? // référence QR (QRR/SCOR) pour les factures
-  subtotalCents Int            @default(0)
-  vatCents      Int            @default(0)
-  totalCents    Int            @default(0) // arrondi à 0.05 CHF
-  sourceQuoteId String? // facture créée depuis un devis
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  client        Client         @relation(fields: [clientId], references: [id])
-  lines         DocumentLine[]
+  id                String         @id @default(cuid())
+  userId            String
+  clientId          String
+  type              DocumentType
+  status            DocumentStatus @default(DRAFT)
+  number            String // ex. D-2026-001 / F-2026-001
+  title             String?
+  issueDate         DateTime       @default(now())
+  dueDate           DateTime?
+  currency          String         @default("CHF") // CHF | EUR
+  exchangeRate      Float? // EUR : CHF pour 1 EUR (pour le décompte TVA en CHF)
+  notes             String?
+  reference         String? // référence QR (QRR/SCOR) pour les factures
+  discountPercent   Float          @default(0) // rabais global (%)
+  discountCents     Int            @default(0) // montant du rabais (HT)
+  subtotalCents     Int            @default(0) // HT après rabais
+  vatCents          Int            @default(0)
+  totalCents        Int            @default(0) // arrondi à 0.05 CHF
+  sourceQuoteId     String? // facture créée depuis un devis
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client            Client         @relation(fields: [clientId], references: [id])
+  lines             DocumentLine[]
   // Devis d'origine (pour une facture) / factures issues de ce devis
-  sourceQuote   Document?      @relation("QuoteToInvoice", fields: [sourceQuoteId], references: [id], onDelete: SetNull)
-  invoices      Document[]     @relation("QuoteToInvoice")
+  sourceQuote       Document?      @relation("QuoteToInvoice", fields: [sourceQuoteId], references: [id], onDelete: SetNull)
+  invoices          Document[]     @relation("QuoteToInvoice")
+  // Note de crédit → facture créditée
+  creditedInvoiceId String?
+  creditedInvoice   Document?      @relation("CreditNote", fields: [creditedInvoiceId], references: [id], onDelete: Restrict)
+  creditNotes       Document[]     @relation("CreditNote")
+  payments          Payment[]
+  reminders         Reminder[]
 
   @@unique([userId, number])
   @@index([sourceQuoteId])
+  @@index([creditedInvoiceId])
+  @@index([clientId])
   @@index([userId, type])
 }
 
@@ -127,6 +140,33 @@ model DocumentLine {
   unitPriceCents Int
   vatRate        Float    @default(8.1) // taux TVA suisse normal (%)
   document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+// Paiement reçu sur une facture (paiements partiels possibles), dans la devise de la facture
+model Payment {
+  id          String   @id @default(cuid())
+  documentId  String
+  date        DateTime
+  amountCents Int
+  note        String?
+  createdAt   DateTime @default(now())
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+// Rappel de paiement (1er, 2e, 3e…) avec frais éventuels ajoutés au solde
+model Reminder {
+  id         String   @id @default(cuid())
+  documentId String
+  level      Int
+  date       DateTime
+  dueDate    DateTime
+  feeCents   Int      @default(0)
+  createdAt  DateTime @default(now())
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@index([documentId])
 }
