@@ -1,0 +1,11 @@
+Model Information:
+* title:	2009 BMW M5 E60
+* source:	https://sketchfab.com/3d-models/2009-bmw-m5-e60-cf06f6e9cdd74b1687e313c12ef8b529
+* author:	OUTPISTON (https://sketchfab.com/outpiston)
+
+Model License:
+* license type:	CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+* requirements:	Author must be credited. No commercial use. Modified versions must have the same license.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "2009 BMW M5 E60" (https://sketchfab.com/3d-models/2009-bmw-m5-e60-cf06f6e9cdd74b1687e313c12ef8b529) by OUTPISTON (https://sketchfab.com/outpiston) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)

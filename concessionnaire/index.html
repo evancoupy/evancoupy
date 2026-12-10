@@ -59,6 +59,8 @@ nav.sc{border-color:var(--line)}
 .fbk{position:absolute;inset:18% 4% 12%;display:grid;place-items:center;transition:opacity .4s}
 .fbk svg{width:100%;max-height:100%}
 .stage.gl .fbk{opacity:0;pointer-events:none}
+.ld{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:3;border-radius:99px;padding:10px 18px;font-size:14px;font-weight:600;white-space:nowrap}
+.credits{flex-basis:100%;font-size:13px;color:#8e9cc6;margin:6px 0 0}.credits a{color:#b9c5ea}
 .cap{position:absolute;left:4%;bottom:4%;z-index:2;border-radius:16px;padding:10px 16px;display:grid;gap:0;font-size:14px;transition:opacity .3s}
 .cap b{font:600 16px Poppins,sans-serif}
 .cap button{background:none;border:0;padding:4px 0 0;font:600 14px Inter,sans-serif;color:var(--blue);cursor:pointer;text-align:left;min-height:32px}
@@ -183,7 +185,7 @@ dialog::backdrop{background:rgb(7 13 31/.55);backdrop-filter:blur(6px)}
   </div>
   <div class="hs" id="hs">
     <div class="wm" id="wm" aria-hidden="true">BERLINE</div>
-    <div class="stage" id="stage"><div class="fbk" id="fbk"></div></div>
+    <div class="stage" id="stage"><div class="fbk" id="fbk"></div><div class="ld glass" id="ld" hidden></div></div>
     <div class="cap glass" id="cap" aria-live="polite"></div>
     <div class="dots" id="dots"></div>
     <div class="arr"><button id="prev" aria-label="Voiture précédente"><svg class="i" viewBox="0 0 24 24" style="transform:scaleX(-1)"><use href="#chev"/></svg></button><button id="next" aria-label="Voiture suivante"><svg class="i" viewBox="0 0 24 24"><use href="#chev"/></svg></button></div>
@@ -300,7 +302,7 @@ dialog::backdrop{background:rgb(7 13 31/.55);backdrop-filter:blur(6px)}
   </div>
 </div></section>
 
-<footer class="band" style="padding-block:30px"><div class="in"><a class="logo" href="#top"><b>HORIZON</b><span>AUTOMOBILES</span></a><span>© 2026 · Concessionnaire neuf et occasion · Mentions légales · Données personnelles</span></div></footer>
+<footer class="band" style="padding-block:30px"><div class="in"><a class="logo" href="#top"><b>HORIZON</b><span>AUTOMOBILES</span></a><span>© 2026 · Concessionnaire neuf et occasion · Mentions légales · Données personnelles</span><p class="credits">Modèles 3D : « <a href="https://sketchfab.com/3d-models/1985-ferrari-288-gto-db4c6e1b648c410582135ba70729f0b6">1985 Ferrari 288 GTO</a> » et « <a href="https://sketchfab.com/3d-models/1965-pontiac-gto-b70ebfcb415146c7b8442ea2877af7ad">1965 Pontiac GTO</a> » par <a href="https://sketchfab.com/ddiaz-design">Ddiaz Design</a>, « <a href="https://sketchfab.com/3d-models/2009-bmw-m5-e60-cf06f6e9cdd74b1687e313c12ef8b529">2009 BMW M5 E60</a> » par <a href="https://sketchfab.com/outpiston">OUTPISTON</a>, sous licence <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, compressés pour le web.</p></div></footer>
 
 <dialog id="dlg"></dialog>
 
@@ -326,9 +328,12 @@ const C=[
  {id:9,b:"Citroën",m:"C3 Shine PureTech 83",y:2021,km:44300,e:"Essence",g:"Manuelle",p:12490,t:"city",c:"#f1f4f9",pw:83},
  {id:10,b:"Peugeot",m:"308 SW GT Hybrid 180",y:2022,km:38700,e:"Hybride",g:"Automatique",p:31490,t:"sed",c:"#16213d",pw:180},
  {id:11,b:"Peugeot",m:"2008 GT Hybrid 136",y:2026,km:10,e:"Hybride",g:"Automatique",p:32990,t:"suv",c:"#2a6bff",pw:136,n:1},
- {id:12,b:"Toyota",m:"Corolla Hybride 140 Design",y:2026,km:10,e:"Hybride",g:"Automatique",p:33290,t:"sed",c:"#eef1f6",pw:140,n:1}];
+ {id:12,b:"Toyota",m:"Corolla Hybride 140 Design",y:2026,km:10,e:"Hybride",g:"Automatique",p:33290,t:"sed",c:"#eef1f6",pw:140,n:1},
+ {id:13,b:"Ferrari",m:"288 GTO",y:1985,km:21400,e:"Essence",g:"Manuelle",p:3450000,t:"sed",c:"#e1261c",pw:400,w:"FERRARI",glb:"models/ferrari.glb",col:1},
+ {id:14,b:"Pontiac",m:"GTO V8 389",y:1965,km:98000,e:"Essence",g:"Manuelle",p:59900,t:"sed",c:"#1f4f8f",pw:335,w:"PONTIAC",glb:"models/pontiac.glb",col:1},
+ {id:15,b:"BMW",m:"M5 E60 V10",y:2009,km:112000,e:"Essence",g:"Automatique",p:34900,t:"sed",c:"#c9ccd2",pw:507,w:"BMW",glb:"models/bmw.glb"}];
 const W={sed:'BERLINE',suv:'SUV',city:'CITADINE'};
-const SL=[7,5,2].map(id=>C.find(c=>c.id==id));
+const SL=[14,13,15].map(id=>C.find(c=>c.id==id));
 const $=id=>document.getElementById(id);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const eur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
@@ -349,7 +354,7 @@ let si=0,paused=0;
 $('dots').innerHTML=SL.map((c,i)=>`<button aria-label="Voiture ${i+1}"></button>`).join('');
 const showCar=(c,i)=>{
  [...$('dots').children].forEach((d,k)=>d.setAttribute('aria-current',k===i));
- const wm=$('wm');wm.classList.add('out');setTimeout(()=>{wm.textContent=W[c.t];wm.classList.remove('out')},RM?0:300);
+ const wm=$('wm');wm.classList.add('out');setTimeout(()=>{wm.textContent=c.w||W[c.t];wm.classList.remove('out')},RM?0:300);
  $('cap').innerHTML=`<span class="count">${c.n?'Neuf':'Occasion'} · ${c.y}</span><b>${c.b} ${c.m}</b><span>${eur(c.p)}</span><button data-id="${c.id}">Voir la fiche ›</button>`;
  $('fbk').innerHTML=svg(c.t,c.c);
  A.cur=c;A.on3d&&A.on3d(c)};
@@ -370,7 +375,7 @@ const render=()=>{
  const n=$('fn').value,b=$('fb').value,m=$('fm').value,e=$('fe').value,p=+$('fp').value||1e9,s=$('fs').value;
  const L=C.filter(c=>(!n||(n=='n')==!!c.n)&&(!b||c.b==b)&&(!m||c.m==m)&&(!e||c.e==e)&&c.p<=p).sort((a,z)=>s=='pa'?a.p-z.p:s=='pd'?z.p-a.p:s=='km'?a.km-z.km:z.y-a.y);
  $('cnt').textContent=L.length+(L.length>1?' véhicules correspondent':' véhicule correspond');
- $('grid').innerHTML=L.length?L.map((c,i)=>`<button class="card" data-id="${c.id}" style="--i:${i}"><div class="pic">${c.n?'<span class="tag">Neuf</span>':c.km<20000?'<span class="tag w">Faible kilométrage</span>':''}${pic(c)}</div><div class="body"><span class="mk">${c.b}</span><h3>${c.m}</h3><div class="chips"><span>${c.y}</span><span>${num(c.km)} km</span><span>${c.e}</span><span>${c.g}</span></div><div class="price"><b>${eur(c.p)}</b><span>ou ${eur(monthly(c.p*.85,60,5.9))}/mois*</span></div></div></button>`).join('')+'<p class="note" style="grid-column:1/-1">* Sur 60 mois avec 15 % d\'apport, TAEG fixe 5,9 %, exemple indicatif.</p>'
+ $('grid').innerHTML=L.length?L.map((c,i)=>`<button class="card" data-id="${c.id}" style="--i:${i}"><div class="pic">${c.n?'<span class="tag">Neuf</span>':c.col?'<span class="tag">Collection</span>':c.km<20000?'<span class="tag w">Faible kilométrage</span>':''}${c.glb?'<span class="tag w" style="left:auto;right:12px">3D</span>':''}${pic(c)}</div><div class="body"><span class="mk">${c.b}</span><h3>${c.m}</h3><div class="chips"><span>${c.y}</span><span>${num(c.km)} km</span><span>${c.e}</span><span>${c.g}</span></div><div class="price"><b>${eur(c.p)}</b><span>${c.p>150000?'Véhicule de collection':'ou '+eur(monthly(c.p*.85,60,5.9))+'/mois*'}</span></div></div></button>`).join('')+'<p class="note" style="grid-column:1/-1">* Sur 60 mois avec 15 % d\'apport, TAEG fixe 5,9 %, exemple indicatif.</p>'
  :'<div class="empty">Aucun véhicule ne correspond. Élargissez vos critères ou <a href="#contact">demandez-nous une recherche personnalisée</a>.</div>'};
 $('fb').addEventListener('change',()=>{models();render()});
 ['fn','fm','fe','fp','fs'].forEach(i=>$(i).addEventListener('change',render));
@@ -385,7 +390,7 @@ if(!RM&&matchMedia('(hover:hover)').matches){
 /* detail dialog */
 const dlg=$('dlg');
 const openCar=id=>{const c=C.find(x=>x.id==id);
- dlg.innerHTML=`<div class="dh"><button class="x" aria-label="Fermer">×</button>${pic(c)}</div><div class="db"><div><span class="mk">${c.b} · ${c.n?'Neuf':'Occasion'}</span><h2 style="font-size:30px">${c.m}</h2></div><div class="specs"><div>Année<b>${c.y}</b></div><div>Kilométrage<b>${num(c.km)} km</b></div><div>Énergie<b>${c.e}</b></div><div>Boîte<b>${c.g}</b></div><div>Puissance<b>${c.pw} ch</b></div><div>Garantie<b>${c.n?'Constructeur':'12 mois'}</b></div></div><div class="price"><b>${eur(c.p)}</b><span>TTC, frais de mise en route inclus</span></div><div class="acts"><button class="btn" data-a="essai">Réserver un essai</button><button class="btn gh" data-a="d3">Voir en 3D</button><button class="btn gh" data-a="credit">Simuler le financement</button></div></div>`;
+ dlg.innerHTML=`<div class="dh"><button class="x" aria-label="Fermer">×</button>${pic(c)}</div><div class="db"><div><span class="mk">${c.b} · ${c.n?'Neuf':'Occasion'}</span><h2 style="font-size:30px">${c.m}</h2></div><div class="specs"><div>Année<b>${c.y}</b></div><div>Kilométrage<b>${num(c.km)} km</b></div><div>Énergie<b>${c.e}</b></div><div>Boîte<b>${c.g}</b></div><div>Puissance<b>${c.pw} ch</b></div><div>Garantie<b>${c.n?'Constructeur':c.col?'Expertise fournie':'12 mois'}</b></div></div><div class="price"><b>${eur(c.p)}</b><span>TTC, frais de mise en route inclus</span></div><div class="acts"><button class="btn" data-a="essai">Réserver un essai</button><button class="btn gh" data-a="d3">Voir en 3D</button><button class="btn gh" data-a="credit">Simuler le financement</button></div></div>`;
  dlg.dataset.id=c.id;dlg.showModal()};
 $('grid').addEventListener('click',e=>{const k=e.target.closest('.card');if(k)openCar(k.dataset.id)});
 $('cap').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openCar(b.dataset.id)});
@@ -430,6 +435,7 @@ if(!RM&&'IntersectionObserver' in window){document.documentElement.classList.add
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const A=window.APP,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const X=x=>(x-160)/100,Y=y=>(120-y)/100;
 const shape=d=>{const s=new THREE.Shape(),k=A.tok(d);let i=0;const n=()=>+k[i++];
@@ -466,20 +472,33 @@ const car=(t,c,ghost)=>{const b=A.B[t],g=geo(t),m=ghost?MG:M,o=new THREE.Group()
  for(const x of b.x)for(const z of[-.62,.62]){const w=wheel(m);w.position.set(X(x),.22,z);o.add(w)}
  for(const z of[-.46,.46]){const h=new THREE.Mesh(lampG,m.head);h.position.set(X(b.hl[0])-.05,Y(b.hl[1]),z);const r=new THREE.Mesh(lampG,m.tail);r.position.set(X(b.tl[0])+.05,Y(b.tl[1]),z);o.add(h,r)}
  return o};
-const holder=c=>{const h=new THREE.Group(),a=car(c.t,c.c),m=car(c.t,c.c,true);m.scale.y=-1;m.renderOrder=-1;h.add(a,m);h.paints=[a.paint,m.paint];h.wheels=[];h.traverse(o=>o.name=='wheel'&&h.wheels.push(o));return h};
+const holder=c=>{const h=new THREE.Group(),a=car(c.t,c.c),m=car(c.t,c.c);m.traverse(o=>o.castShadow=false);m.scale.y=-1;m.renderOrder=-1;h.add(a,m);h.paints=[a.paint,m.paint];h.wheels=[];h.traverse(o=>o.name=='wheel'&&h.wheels.push(o));return h};
 const lights=s=>{s.add(new THREE.HemisphereLight('#ffffff','#cfd9f0',.7));const d=new THREE.DirectionalLight('#ffffff',2.2);d.position.set(-3,7,4);d.castShadow=true;d.shadow.mapSize.set(1024,1024);Object.assign(d.shadow.camera,{left:-4,right:4,top:4,bottom:-4});d.shadow.bias=-.0005;s.add(d);
  const f=new THREE.Mesh(new THREE.PlaneGeometry(14,14).rotateX(-Math.PI/2),new THREE.ShadowMaterial({opacity:.22}));f.receiveShadow=true;f.position.y=.001;s.add(f)};
 const mkR=o=>{const r=new THREE.WebGLRenderer({antialias:true,alpha:true,...o});r.toneMapping=THREE.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;return r};
 const envOf=r=>new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(r),.04).texture;
 
+const GL=new GLTFLoader(),TPL={},GH=new Map(),OK=new Set();let onProg=null;
+const ghost=m=>{if(!GH.has(m)){const g=m.clone();g.transparent=true;g.opacity=(m.opacity??1)*.12;g.depthWrite=false;GH.set(m,g)}return GH.get(m)};
+const loadTpl=c=>TPL[c.glb]||(TPL[c.glb]=new Promise((ok,ko)=>GL.load(c.glb,g=>{
+ const s=g.scene,w=new THREE.Group();w.add(s);s.rotation.y=-Math.PI/2;w.updateMatrixWorld(true);
+ let b=new THREE.Box3().setFromObject(w);s.scale.multiplyScalar(3.15/b.getSize(new THREE.Vector3()).x);w.updateMatrixWorld(true);
+ b=new THREE.Box3().setFromObject(w);const m=b.getCenter(new THREE.Vector3());s.position.set(-m.x,-b.min.y,-m.z);
+ s.traverse(o=>{if(o.isMesh)o.castShadow=true});OK.add(c.glb);ok(w)},e=>onProg&&onProg(c,e),ko)));
+const holderG=t=>{const h=new THREE.Group(),a=t.clone(true),m=t.clone(true),mw=new THREE.Group();
+ m.traverse(o=>o.castShadow=false);
+ mw.add(m);mw.scale.y=-1;h.add(a,mw);h.paints=[];h.wheels=[];return h};
 try{
- const stage=document.getElementById('stage'),R=mkR();R.setPixelRatio(Math.min(devicePixelRatio,2));
+ const stage=document.getElementById('stage'),ld=document.getElementById('ld'),R=mkR();R.setPixelRatio(Math.min(devicePixelRatio,2));
  const S=new THREE.Scene();S.environment=envOf(R);lights(S);
  const turn=new THREE.Group();S.add(turn);
+ const fade=new THREE.Mesh(new THREE.PlaneGeometry(60,40).translate(0,-20,0).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({transparent:true,opacity:.8,depthWrite:false,toneMapped:false}));fade.position.y=.0015;fade.renderOrder=1;S.add(fade);
+ const bg=()=>fade.material.color.setStyle(getComputedStyle(document.body).backgroundColor);bg();
+ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  const cam=new THREE.PerspectiveCamera(24,1,.1,80);
  stage.appendChild(R.domElement);stage.classList.add('gl');
  const cv=R.domElement;cv.style.touchAction='pan-y';cv.setAttribute('aria-label','Voiture en 3D, glissez pour la faire pivoter');
- const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;const d=7.3*Math.max(1,1.45/cam.aspect);cam.position.set(-d*.55,d*.16,d*.82);cam.lookAt(0,.42,0);cam.updateProjectionMatrix()};
+ const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;const d=7.3*Math.max(1,1.45/cam.aspect);cam.position.set(-d*.55,d*.16,d*.82);cam.lookAt(0,.42,0);cam.updateProjectionMatrix();const a=Math.atan2(-.55,.82);fade.rotation.y=a;fade.position.set(-Math.sin(a)*1.7,.0015,-Math.cos(a)*1.7)};
  const ro=new ResizeObserver(fit);ro.observe(stage);fit();
  let rot=.15,vel=0,drag=null;
  cv.addEventListener('pointerdown',e=>{drag=e.clientX;vel=0;cv.setPointerCapture(e.pointerId);A.pause()});
@@ -487,7 +506,12 @@ try{
  const up=()=>drag=null;cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  let cur=null,prev=null,t0=0;
  const drop=h=>{turn.remove(h);h.paints.forEach(p=>p.dispose())};
- A.on3d=c=>{if(prev)drop(prev);prev=cur;cur=holder(c);turn.add(cur);t0=performance.now();cur.position.x=RM?0:7;if(RM&&prev){drop(prev);prev=null}};
+ const place=h=>{if(prev)drop(prev);prev=cur;cur=h;turn.add(cur);t0=performance.now();cur.position.x=RM?0:7;if(RM&&prev){drop(prev);prev=null}};
+ onProg=(c,e)=>{if(A.cur===c&&!OK.has(c.glb))ld.textContent='Chargement du modèle 3D… '+(e.total?Math.round(e.loaded/e.total*100)+' %':(e.loaded/1048576).toFixed(1)+' Mo')};
+ A.on3d=c=>{ld.hidden=true;if(!c.glb)return place(holder(c));
+  if(!OK.has(c.glb)){ld.hidden=false;ld.textContent='Chargement du modèle 3D…';if(cur){if(prev)drop(prev);prev=cur;cur=null;t0=performance.now();if(RM){drop(prev);prev=null}}}
+  loadTpl(c).then(t=>{if(A.cur!==c)return;ld.hidden=true;place(holderG(t))})
+  .catch(()=>{ld.hidden=true;if(A.cur===c)place(holder(c))})};
  if(A.cur)A.on3d(A.cur);
  const spin=(h,dx)=>h.wheels.forEach(w=>w.rotation.z-=dx/.22);
  let vis=true;const io=new IntersectionObserver(e=>vis=e[0].isIntersecting);io.observe(stage);
@@ -503,8 +527,9 @@ try{
  setTimeout(()=>{const T=mkR({preserveDrawingBuffer:true});T.setSize(640,376);
   const ts=new THREE.Scene();ts.environment=envOf(T);lights(ts);
   const tc=new THREE.PerspectiveCamera(22,640/376,.1,50);tc.position.set(-3.5,1.12,5.1);tc.lookAt(-.08,.5,0);
-  for(const c of A.cars){const h=car(c.t,c.c);h.rotation.y=.12;ts.add(h);T.render(ts,tc);A.thumb(c.id,T.domElement.toDataURL('image/png'));ts.remove(h);h.paint.dispose()}
-  T.dispose();T.forceContextLoss()},300);
+  const shot=(c,o)=>{o.rotation.y=.12;ts.add(o);T.render(ts,tc);A.thumb(c.id,T.domElement.toDataURL('image/png'));ts.remove(o)};
+  for(const c of A.cars.filter(c=>!c.glb)){const h=car(c.t,c.c);shot(c,h);h.paint.dispose()}
+  A.cars.filter(c=>c.glb).reduce((p,c)=>p.then(()=>loadTpl(c).then(t=>shot(c,t.clone(true))).catch(()=>{})),Promise.resolve())},300);
 }catch(e){console.warn('3D indisponible',e)}
 </script>
 </body>
